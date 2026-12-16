@@ -1,0 +1,1304 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Taller Javier - Móvil</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            /* Azul más vibrante */
+            --primary-dark: #1e40af;
+            --secondary-color: #f8fafc;
+            --accent-color: #10b981;
+            --background-color: #000000;
+            /* Fondo negro */
+            --text-main: #1e293b;
+            --text-secondary: #64748b;
+            --card-bg: #ffffff;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+            --radius-lg: 16px;
+            --radius-full: 9999px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--text-main);
+            padding-bottom: 90px;
+        }
+
+        /* HEADER MODERNO */
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            color: var(--text-main);
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .header-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .menu-btn {
+            background: #f1f5f9;
+            border: none;
+            color: var(--text-main);
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .menu-btn:active {
+            transform: scale(0.95);
+            background: #e2e8f0;
+        }
+
+        /* MENU LATERAL */
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .menu-overlay.active {
+            display: block;
+            opacity: 1;
+        }
+
+        .side-menu {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100%;
+            background: var(--card-bg);
+            z-index: 2001;
+            transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .side-menu.active {
+            left: 0;
+        }
+
+        .menu-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            color: white;
+            padding: 30px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .menu-list {
+            list-style: none;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .menu-item {
+            padding: 16px 20px;
+            margin-bottom: 8px;
+            border-radius: 12px;
+            color: var(--text-main);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: background 0.2s;
+            font-weight: 500;
+        }
+
+        .menu-item:hover,
+        .menu-item:active {
+            background-color: #f8fafc;
+            color: var(--primary-color);
+        }
+
+        .menu-item i {
+            width: 24px;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .menu-item:active i {
+            color: var(--primary-color);
+        }
+
+        /* CONTENIDO PRINCIPAL */
+        .main-container {
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* SECCIONES */
+        .section {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* DASHBOARD ULTRA COMPACTO (TIPO PANEL - Renombrado para romper caché) */
+        .dashboard-grid-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: #e2e8f0;
+            /* Color de líneas divisorias */
+            gap: 1px;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .stat-cell {
+            background: white;
+            padding: 10px 5px;
+            border-radius: 0;
+            /* Sin bordes redondeados individuales */
+            box-shadow: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: auto;
+            border: none;
+        }
+
+        .stat-value {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 0;
+            line-height: 1.2;
+        }
+
+        .stat-label {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        /* LISTA CON ENCABEZADO COMPACTA */
+        .history-container-box {
+            background: white;
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .list-header {
+            display: flex;
+            background: #f8fafc;
+            /* border-bottom: 1px solid #e2e8f0; */
+            padding: 8px 12px;
+            /* Header compacto */
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .col-1 {
+            width: 35%;
+        }
+
+        /* Equipo un poco mas ancho */
+        .col-2 {
+            width: 30%;
+            text-align: right;
+            padding-right: 10px;
+        }
+
+        /* Monto */
+        .col-3 {
+            width: 35%;
+            text-align: center;
+        }
+
+        /* Estado */
+
+
+        .history-item {
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .item-row {
+            padding: 10px 12px;
+            /* Fila compacta (antes 12px 15px) */
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.1s;
+            min-height: 44px;
+            /* Altura touch amigable pero compacta */
+        }
+
+        .item-row:active {
+            background: #f1f5f9;
+        }
+
+        .cell-1 {
+            width: 35%;
+            font-weight: 600;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .cell-2 {
+            width: 30%;
+            text-align: right;
+            font-weight: 700;
+            font-size: 0.9rem;
+            padding-right: 10px;
+        }
+
+        .cell-3 {
+            width: 35%;
+            text-align: center;
+        }
+
+        .status-badge {
+            font-size: 0.65rem;
+            /* Badge más pequeño */
+            padding: 3px 8px;
+            border-radius: 6px;
+            /* Menos redondo, más técnico */
+            text-transform: uppercase;
+            font-weight: 700;
+            display: inline-block;
+            letter-spacing: 0.5px;
+        }
+
+        .status-contado {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-pendiente {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-cancelado {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-retiro {
+            background: #fdedec;
+            color: #c0392b;
+        }
+
+        .status-abono {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .amount-positive {
+            color: #27ae60;
+        }
+
+        .amount-negative {
+            color: #c0392b;
+        }
+
+        .item-row.row-ingreso {
+            background-color: #e8f8f0;
+            border-left: 4px solid #10b981;
+        }
+
+        .item-row.row-ingreso:active {
+            background-color: #d1f2e2;
+        }
+
+        /* DETALLES DESPLEGABLES */
+        .item-details {
+            display: none;
+            background: #fafafa;
+            padding: 15px;
+            border-top: 1px dashed #eee;
+            font-size: 0.9rem;
+        }
+
+        .item-details.active {
+            display: block;
+            animation: slideDown 0.2s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .details-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+
+        .details-table th {
+            text-align: left;
+            color: #888;
+            font-size: 0.8rem;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 5px;
+        }
+
+        .details-table td {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .dt-cant {
+            width: 15%;
+            text-align: center;
+            color: #666;
+        }
+
+        .dt-desc {
+            width: 60%;
+            padding-left: 10px;
+        }
+
+        .dt-monto {
+            width: 25%;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        .abonos-section {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+            color: #555;
+        }
+
+        .abonos-title {
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #2a5298;
+        }
+
+        /* UTILS */
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            margin: 10px 0 15px 5px;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .fab-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            font-size: 1.5rem;
+            z-index: 900;
+            border: none;
+            cursor: pointer;
+        }
+
+        /* BUSQUEDA MODERNA (PILL) */
+        .search-input-group {
+            background: var(--card-bg);
+            border-radius: var(--radius-full);
+            padding: 4px 4px 4px 15px;
+            /* Compacto */
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            height: 42px;
+            transition: border-color 0.2s;
+        }
+
+        .search-input-group:focus-within {
+            border-color: var(--primary-color);
+        }
+
+        .search-input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            font-size: 1rem;
+            outline: none;
+            color: var(--text-main);
+        }
+
+        .search-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: none;
+            transition: transform 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .search-btn:active {
+            transform: scale(0.9);
+        }
+
+        /* TABS DE FILTRO (CHIPS) */
+        .search-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            overflow-x: auto;
+            padding: 5px;
+            scrollbar-width: none;
+        }
+
+        .search-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .search-tab {
+            padding: 6px 12px;
+            background: white;
+            /* ... sigue igual el color ... */
+            color: var(--text-secondary);
+            border-radius: var(--radius-full);
+            border: 1px solid #e2e8f0;
+            white-space: nowrap;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .search-tab.active {
+            background: var(--text-main);
+            /* Black/Dark theme for active */
+            color: white;
+            border-color: var(--text-main);
+            box-shadow: var(--shadow-md);
+        }
+
+        /* UTILS */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            opacity: 0.2;
+            color: var(--primary-color);
+        }
+
+        /* SWITCH TOGGLE */
+        .switch-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+
+        .switch-container.active {
+            opacity: 1;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        input:checked+.slider {
+            background-color: var(--primary-color);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(20px);
+        }
+
+        .switch-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+    </style>
+    <style id="taller-javier-theme">
+        :root {
+            --bg-dark: #0b1120;
+            --bg-card: #162032;
+            --bg-elevated: #1e293b;
+            --border-color: #2c3e55;
+            --accent-blue: #3b82f6;
+            --accent-orange: #f97316;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+        body {
+            background: #0b1120 !important;
+            color: #f1f5f9 !important;
+        }
+        header, .header, .top-bar, .navbar {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%) !important;
+            border-bottom: 2px solid #f97316 !important;
+            color: #f1f5f9 !important;
+        }
+        .card, .panel, .section, .box, .container > div, .modal-content, .stat-card, .summary-card, .product-item, .cart-item, .history-card {
+            background-color: #162032 !important;
+            color: #f1f5f9 !important;
+            border-color: #2c3e55 !important;
+        }
+        table th {
+            background-color: #1e293b !important;
+            color: #f1f5f9 !important;
+            border-color: #334155 !important;
+        }
+        table td {
+            background-color: #162032 !important;
+            color: #f1f5f9 !important;
+            border-color: #2c3e55 !important;
+        }
+        input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+            background-color: #0f172a !important;
+            color: #f1f5f9 !important;
+            border-color: #334155 !important;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: #3b82f6 !important;
+            outline: none !important;
+        }
+        .btn-primary, button.primary, .nav-btn.active, .tab-btn.active {
+            background-color: #3b82f6 !important;
+            border-color: #3b82f6 !important;
+            color: #ffffff !important;
+        }
+        .btn-warning, .accent-orange {
+            background-color: #f97316 !important;
+            border-color: #f97316 !important;
+            color: #ffffff !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <button class="menu-btn" onclick="toggleMenu()">
+            <i class="fas fa-bars"></i>
+        </button>
+        <div class="header-title">Taller Javier - Móvil</div>
+        <div>
+            <!-- Espacio reservado para iconos a la derecha si necesarios -->
+            <i class="fas fa-sync-alt" onclick="loadTodayData()" style="cursor:pointer" title="Actualizar"></i>
+        </div>
+    </header>
+
+    <!-- MENÚ LATERAL -->
+    <div class="menu-overlay" onclick="toggleMenu()" id="menuOverlay"></div>
+    <div class="side-menu" id="sideMenu">
+        <div class="menu-header">
+            <h3>Menú</h3>
+            <i class="fas fa-times" onclick="toggleMenu()" style="cursor:pointer"></i>
+        </div>
+        <ul class="menu-list">
+            <li class="menu-item" onclick="switchSection('hoy'); toggleMenu()">
+                <i class="fas fa-calendar-day"></i> Resumen de Hoy
+            </li>
+            <li class="menu-item" onclick="switchSection('busqueda'); toggleMenu()">
+                <i class="fas fa-search"></i> Búsquedas
+            </li>
+            <li class="menu-item" onclick="window.location.href='movil_analisis.html'">
+                <i class="fas fa-chart-line"></i> Análisis Productos
+            </li>
+            <li class="menu-item" onclick="window.location.href='ventas_movil.html'">
+                <i class="fas fa-plus-circle"></i> Nueva Venta
+            </li>
+        </ul>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div class="main-container">
+
+        <!-- DASHBOARD HOY -->
+        <div id="section-hoy" class="section active">
+            <!-- RESUMEN HOY (Clases actualizadas) -->
+            <div class="dashboard-grid-panel">
+                <div class="stat-cell">
+                    <div class="stat-value" id="today-total" style="color: #2563eb">$0.00</div>
+                    <div class="stat-label">Ventas Hoy</div>
+                </div>
+                <div class="stat-cell">
+                    <div class="stat-value" id="today-abonos" style="color: #f1c40f">$0.00</div>
+                    <div class="stat-label">Abonos Hoy.</div>
+                </div>
+                <div class="stat-cell">
+                    <div class="stat-value" id="today-retiros" style="color: #ef4444">$0.00</div>
+                    <div class="stat-label">Retiros</div>
+                </div>
+                <div class="stat-cell">
+                    <div class="stat-value" id="today-caja" style="color: #10b981">$0.00</div>
+                    <div class="stat-label">Caja Final</div>
+                </div>
+            </div>
+
+            <h3 class="section-title"><i class="fas fa-list-ul"></i> Resumen de Actividad</h3>
+
+            <!-- CONTENEDOR NUEVO TIPO TABLA -->
+            <div class="history-container-box">
+                <div class="list-header">
+                    <div class="col-1">EQUIPO</div>
+                    <div class="col-2">MONTO</div>
+                    <div class="col-3">ESTADO</div>
+                </div>
+                <div id="today-list">
+                    <div class="loading-spinner"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 2: BÚSQUEDAS -->
+        <div id="section-busqueda" class="section">
+            <h3 class="section-title"><i class="fas fa-search"></i> Búsqueda Avanzada</h3>
+
+            <div class="search-input-group">
+                <input type="text" id="search-input" class="search-input" placeholder="Ingrese número de equipo...">
+                <input type="date" id="search-date" class="search-input" style="display:none">
+                <button class="search-btn" onclick="performSearch()">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+
+            <div class="search-tabs" style="margin-bottom: 15px; justify-content: center;">
+                <button class="search-tab active" onclick="setSearchMode('equipo', this)">Por Equipo</button>
+                <button class="search-tab" onclick="setSearchMode('producto', this)">Por Producto</button>
+                <button class="search-tab" onclick="setSearchMode('fecha', this)">Por Fecha</button>
+            </div>
+
+
+
+            <!-- RESULTADOS CON HEADER -->
+            <div class="history-container-box">
+                <div class="list-header">
+                    <div class="col-1">EQUIPO</div>
+                    <div class="col-2">MONTO</div>
+                    <div class="col-3">ESTADO</div>
+                </div>
+                <div id="search-results-list">
+                    <div class="empty-state">
+                        <i class="fas fa-search"></i>
+                        <p>Seleccione un tipo de búsqueda e ingrese los datos.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script de Lógica -->
+    <script>
+        // CONFIGURACIÓN FIREBASE (Copiada de ventas.html)
+        const firebaseConfig = {
+    apiKey: "AIzaSyDEh3tYLxn0QQUVAEk9t47MC4064-l9fPE",
+    authDomain: "tallerjavier-d5790.firebaseapp.com",
+    databaseURL: "https://tallerjavier-d5790-default-rtdb.firebaseio.com",
+    projectId: "tallerjavier-d5790",
+    storageBucket: "tallerjavier-d5790.firebasestorage.app",
+    messagingSenderId: "762901137469",
+    appId: "1:762901137469:web:2c53c54c28510dd09e8254"
+};
+
+        // Inicializar Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // ESTADO GLOBAL
+        let currentSearchMode = 'equipo';
+
+        // INICIALIZACIÓN
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTodayData();
+        });
+
+        // FUNCIONES DE UI
+        function toggleMenu() {
+            document.getElementById('sideMenu').classList.toggle('active');
+            document.getElementById('menuOverlay').classList.toggle('active');
+        }
+
+        function switchSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(`section-${sectionId}`).classList.add('active');
+        }
+
+        function setSearchMode(mode, btnElement) {
+            currentSearchMode = mode;
+
+            // UI Tabs
+            document.querySelectorAll('.search-tab').forEach(b => b.classList.remove('active'));
+            btnElement.classList.add('active');
+
+            // UI Inputs
+            const textInput = document.getElementById('search-input');
+            const dateInput = document.getElementById('search-date');
+            const resultsList = document.getElementById('search-results-list');
+
+            resultsList.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-search"></i>
+                    <p>Ingrese los datos para buscar.</p>
+                </div>`;
+
+            if (mode === 'fecha') {
+                textInput.style.display = 'none';
+                dateInput.style.display = 'block';
+            } else {
+                textInput.style.display = 'block';
+                dateInput.style.display = 'none';
+                if (mode === 'equipo') textInput.placeholder = "Ingrese número de equipo...";
+                if (mode === 'producto') textInput.placeholder = "Nombre del producto...";
+            }
+        }
+
+        // --- LÓGICA DE DATOS ---
+
+        async function loadTodayData() {
+            const listContainer = document.getElementById('today-list');
+            listContainer.innerHTML = '<div class="loading-spinner"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>';
+
+            try {
+                // Fecha del día en El Salvador (YYYY-MM-DD), igual que en ventas.html
+                let todayStr;
+                try {
+                    const options = {
+                        timeZone: 'America/El_Salvador',
+                        year: 'numeric',
+                        month: 'numeric',
+                        day: 'numeric'
+                    };
+                    const parts = new Intl.DateTimeFormat('en-US', options).formatToParts(new Date());
+                    const p = {};
+                    parts.forEach(part => p[part.type] = part.value);
+                    todayStr = `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+                } catch (e) {
+                    todayStr = formatDate(new Date());
+                }
+
+                // Cargar colecciones del día en paralelo por el campo 'date', igual que en ventas.html
+                const [ventasSnap, retirosSnap, ingresosSnap] = await Promise.all([
+                    db.collection('VENTAS').where('date', '==', todayStr).get(),
+                    db.collection('RETIROS').where('date', '==', todayStr).get(),
+                    db.collection('INGRESOS').where('date', '==', todayStr).get()
+                ]);
+
+                let allItems = [];
+                let totalVentasContado = 0;
+                let totalVentasCredito = 0;
+                let totalAbonos = 0;
+                let totalRetiros = 0;
+                let totalIngresosExtras = 0;
+
+                // 1. PROCESAR VENTAS (misma condición que HistorialService.showGananciasReport en ventas.html)
+                ventasSnap.forEach(doc => {
+                    const data = doc.data();
+                    const date = parseDate(data);
+                    const item = { ...data, id: doc.id, type: 'venta', dateObj: date };
+                    allItems.push(item);
+
+                    const pType = (item.paymentType || '').toLowerCase();
+                    const status = (item.status || '').toLowerCase();
+                    const saldo = item.saldoPendiente !== undefined ? Number(item.saldoPendiente) : Number(item.total);
+                    const monto = Number(item.total) || 0;
+
+                    if (pType === 'contado' || status.includes('pagad') || saldo <= 0 || item.cancelada) {
+                        totalVentasContado += monto;
+                    } else {
+                        totalVentasCredito += monto;
+                    }
+                });
+
+                // 2. PROCESAR RETIROS (igual que en ventas.html)
+                retirosSnap.forEach(doc => {
+                    const data = doc.data();
+                    const date = parseDate(data);
+                    const item = { ...data, id: doc.id, type: 'retiro', dateObj: date };
+                    allItems.push(item);
+                    totalRetiros += Math.abs(Number(item.monto) || 0);
+                });
+
+                // 3. PROCESAR INGRESOS Y ABONOS (igual que en ventas.html)
+                ingresosSnap.forEach(doc => {
+                    const data = doc.data();
+                    const date = parseDate(data);
+                    const isAbono = data.categoria === 'abono';
+                    const item = { ...data, id: doc.id, type: isAbono ? 'abono_indep' : 'ingreso', dateObj: date };
+                    allItems.push(item);
+
+                    const monto = Number(item.monto) || 0;
+                    if (isAbono) {
+                        totalAbonos += monto;
+                    } else {
+                        totalIngresosExtras += monto;
+                    }
+                });
+
+                // Ordenar por hora descendente
+                allItems.sort((a, b) => b.dateObj - a.dateObj);
+
+                // --- CÁLCULOS IGUALADOS A VENTAS.HTML ---
+                const totalProducido = totalVentasContado + totalVentasCredito + totalIngresosExtras;
+                const totalEntradas = totalVentasContado + totalAbonos + totalIngresosExtras;
+                const cajaFinal = totalEntradas - totalRetiros;
+
+                // Renderizar Tarjetas
+
+                // Tarjeta 1: Total Producido (Ventas + Créditos + Ingresos)
+                document.getElementById('today-total').textContent = `$${totalProducido.toFixed(2)}`;
+
+                // Tarjeta 2: Abonos (Dinero recuperado de deudas pasadas)
+                document.getElementById('today-abonos').textContent = `$${totalAbonos.toFixed(2)}`;
+
+                // Tarjeta 3: Retiros
+                document.getElementById('today-retiros').textContent = `$${totalRetiros.toFixed(2)}`;
+
+                // Tarjeta 4: Caja Final
+                document.getElementById('today-caja').textContent = `$${cajaFinal.toFixed(2)}`;
+
+                // Debug para validación
+                console.log("Resumen del Día:", {
+                    VentasContado: totalVentasContado,
+                    VentasCredito: totalVentasCredito,
+                    IngresosExtras: totalIngresosExtras,
+                    Abonos: totalAbonos,
+                    Retiros: totalRetiros,
+                    TOTAL_PRODUCIDO: totalProducido,
+                    CAJA_FINAL: cajaFinal
+                });
+
+                // Renderizar Lista
+                renderList(allItems, listContainer);
+
+            } catch (error) {
+                console.error("Error cargando datos:", error);
+                listContainer.innerHTML = '<div class="empty-state" style="color:red">Error cargando datos. Verifique conexión.</div>';
+            }
+        }
+
+        async function performSearch() {
+            const listContainer = document.getElementById('search-results-list');
+            listContainer.innerHTML = '<div class="loading-spinner"><i class="fas fa-spinner fa-spin"></i> Buscando...</div>';
+
+            try {
+                let results = [];
+
+                if (currentSearchMode === 'fecha') {
+                    const dateStr = document.getElementById('search-date').value;
+                    if (!dateStr) { alert('Seleccione una fecha'); return; }
+
+                    // Buscar en todas las colecciones match de fecha
+                    // Esto puede ser pesado, así que limitamos o hacemos query compuesta si fuese posible.
+                    // Por simplicidad en MVP: Traemos un rango razonable o usamos filtros de cliente.
+                    // Firebase no deja filtrar por fecha string facilmente si guardamos timestamps.
+                    // Haremos query por rango de timestamp del dia seleccionado.
+
+                    const startOfDay = new Date(dateStr + 'T00:00:00');
+                    const endOfDay = new Date(dateStr + 'T23:59:59');
+
+                    const ventasRef = db.collection('VENTAS').where('timestamp', '>=', startOfDay).where('timestamp', '<=', endOfDay);
+                    const snap = await ventasRef.get();
+
+                    snap.forEach(doc => results.push({ ...doc.data(), id: doc.id, type: 'venta', dateObj: parseDate(doc.data()) }));
+
+                    // Nota: Podriamos buscar tambien en RETIROS e INGRESOS si se desea historial completo del dia.
+                    // Por ahora solo Ventas.
+
+                } else if (currentSearchMode === 'equipo') {
+                    const query = document.getElementById('search-input').value.trim().toLowerCase();
+                    if (!query) return;
+
+                    // ESTRATEGIA ROBUSTA: Carga Masiva + Filtro Local
+                    // Firestore es muy estricto con tipos (Num vs String) y no tiene "contains".
+                    // Para asegurar que encontramos el equipo sin importar formato, traemos historial reciente y filtramos.
+
+                    // Traemos hasta 1000 ultimas ventas para asegurar buen historial
+                    const snap = await db.collection('VENTAS').orderBy('timestamp', 'desc').limit(1000).get();
+
+                    snap.forEach(doc => {
+                        const data = doc.data();
+                        // BUSQUEDA EXACTA: Comparamos el valor tal cual (convertido a string para seguridad)
+                        // "1" == "1", pero "1" != "10"
+                        if (String(data.equipoNumber || '').trim() === query) {
+                            results.push({ ...data, id: doc.id, type: 'venta', dateObj: parseDate(data) });
+                        }
+                    });
+
+                } else if (currentSearchMode === 'producto') {
+                    const query = document.getElementById('search-input').value.trim().toLowerCase();
+                    if (!query) return;
+
+                    // CHECK IMPORTANTE: MODO AVANZADO
+                    const isAdvanced = document.getElementById('advanced-search-toggle').checked;
+                    const searchLimit = isAdvanced ? 1000 : 500; // Doble historial si es profundo
+
+                    const snap = await db.collection('VENTAS').orderBy('timestamp', 'desc').limit(searchLimit).get();
+
+                    snap.forEach(doc => {
+                        const data = doc.data();
+                        if (data.products && Array.isArray(data.products)) {
+
+                            if (isAdvanced) {
+                                // MODO PROFUNDO: Nombre + Desc + Codigo
+                                const matchedProduct = data.products.find(p => {
+                                    const desc = (p.descripcion || '').toLowerCase();
+                                    const name = (p.name || '').toLowerCase();
+                                    const code = (p.codigo || p.code || '').toLowerCase();
+                                    return desc.includes(query) || name.includes(query) || code.includes(query);
+                                });
+
+                                if (matchedProduct) {
+                                    // Guardamos QUÉ coincidió
+                                    const matchName = matchedProduct.descripcion || matchedProduct.name || 'Producto';
+                                    results.push({
+                                        ...data,
+                                        id: doc.id,
+                                        type: 'venta',
+                                        dateObj: parseDate(data),
+                                        searchMatch: matchName
+                                    });
+                                }
+
+                            } else {
+                                // MODO SIMPLE (Original)
+                                const found = data.products.some(p => (p.descripcion || '').toLowerCase().includes(query));
+                                if (found) {
+                                    results.push({ ...data, id: doc.id, type: 'venta', dateObj: parseDate(data) });
+                                }
+                            }
+                        }
+                    });
+                }
+
+                renderList(results, listContainer);
+
+            } catch (error) {
+                console.error(error);
+                listContainer.innerHTML = '<div class="empty-state">Error en la búsqueda o sin resultados.</div>';
+            }
+        }
+
+        // RENDERIZADO ACORDEÓN (CORREGIDO)
+        function renderList(items, container) {
+            container.innerHTML = '';
+
+            if (items.length === 0) {
+                container.innerHTML = '<div class="empty-state">No se encontraron registros.</div>';
+                return;
+            }
+
+            items.forEach((item, index) => {
+                const uniqueId = `item-${index}-${Date.now()}`; // ID único para toggle
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'history-item';
+
+                const monto = parseFloat(item.total || item.monto || 0).toFixed(2);
+                const isNegative = item.type === 'retiro';
+
+                // COLUMNAS PRINCIPALES
+                let col1Text = ''; // Equipo
+                let col3Badge = ''; // Estado
+                let badgeClass = '';
+                let rowExtraClass = '';
+
+                if (item.type === 'venta') {
+                    // LOGICA NOMBRE INTELIGENTE: "2" vs "2 - Cedros"
+                    let eNum = item.equipoNumber || 'S/N';
+                    let cName = item.clientName || '';
+
+                    // Normalizar para comparar
+                    const cNameLow = cName.toLowerCase();
+                    const eNumLow = String(eNum).toLowerCase();
+
+                    // Si hay nombre y NO es redundante (no contiene "equipo" ni repite el numero)
+                    const isRedundant = cNameLow.includes('equipo') || cNameLow === eNumLow;
+
+                    if (cName && !isRedundant) {
+                        col1Text = `${eNum} - ${cName}`;
+                    } else {
+                        col1Text = eNum;
+                    }
+
+                    // Mostrar coincidencia SOLO si existe (Modo avanzado)
+                    if (item.searchMatch) {
+                        const shortMatch = item.searchMatch.length > 18 ? item.searchMatch.substring(0, 18) + '...' : item.searchMatch;
+                        col1Text += ` [${shortMatch}]`;
+                    }
+
+                    const pType = (item.paymentType || '').toLowerCase();
+                    const status = (item.status || '').toLowerCase();
+                    const saldo = item.saldoPendiente !== undefined ? Number(item.saldoPendiente) : Number(item.total);
+                    const esPagada = pType === 'contado' || status.includes('pagad') || saldo <= 0 || item.cancelada;
+
+                    const estado = esPagada ? 'contado' : 'pendiente';
+                    badgeClass = `status-${estado}`;
+                    col3Badge = esPagada ? (pType === 'contado' ? 'contado' : 'pagado') : 'pendiente';
+
+                    // Si la venta está pagada/contado, representa un ingreso de dinero efectivo
+                    if (esPagada) {
+                        rowExtraClass = 'row-ingreso';
+                    }
+                } else if (item.type === 'retiro') {
+                    col1Text = 'RETIRO';
+                    badgeClass = 'status-retiro';
+                    col3Badge = 'RETIRO';
+                } else if (item.type && item.type.includes('abono')) {
+                    col1Text = item.equipoNumber || 'ABONO';
+                    badgeClass = 'status-abono';
+                    col3Badge = 'ABONO';
+                    rowExtraClass = 'row-ingreso';
+                } else {
+                    col1Text = 'INGRESO';
+                    badgeClass = 'status-contado';
+                    col3Badge = 'INGRESO';
+                    rowExtraClass = 'row-ingreso';
+                }
+
+                // CONTENIDO DETALLE
+                let detailsHTML = '';
+
+                // 1. Tabla de Productos (Solo Ventas)
+                if (item.type === 'venta' && item.products && item.products.length > 0) {
+                    let rows = item.products.map(p => `
+                        <tr>
+                            <td class="dt-cant">${p.cantidad || 1}</td>
+                            <td class="dt-desc">${p.descripcion || p.name || '---'}</td>
+                            <td class="dt-monto">$${parseFloat((p.precio || 0) * (p.cantidad || 1)).toFixed(2)}</td>
+                        </tr>
+                     `).join('');
+
+                    detailsHTML += `
+                        <table class="details-table">
+                            <thead>
+                                <tr>
+                                    <th style="padding-left:10px;text-align:center">CANT</th>
+                                    <th style="padding-left:10px">DESCRIPCIÓN</th>
+                                    <th style="text-align:right">MONTO</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                     `;
+                } else if (item.type === 'retiro' || item.type === 'ingreso') {
+                    // Para retiros mostramos el concepto como detalle
+                    detailsHTML += `<p><strong>Concepto:</strong> ${item.concepto || 'Sin descripción'}</p>`;
+                }
+
+                // 2. Sección Abonos (Si existen)
+                if (item.abonos && item.abonos.length > 0) {
+                    let abonoRows = item.abonos.map(a => `
+                        <div style="display:flex; justify-content:space-between; font-size:0.85rem">
+                            <span>Abono (${new Date(a.fecha).toLocaleDateString()})</span>
+                            <span style="font-weight:bold">$${parseFloat(a.monto).toFixed(2)}</span>
+                        </div>
+                    `).join('');
+
+                    detailsHTML += `
+                        <div class="abonos-section">
+                            <div class="abonos-title">Historial de Abonos:</div>
+                            ${abonoRows}
+                        </div>
+                    `;
+                }
+
+                // Si no hay detalles, mensaje simple
+                if (!detailsHTML) detailsHTML = '<div style="color:#999; font-style:italic">Sin detalles adicionales</div>';
+
+                itemDiv.innerHTML = `
+                    <div class="item-row ${rowExtraClass}" onclick="toggleDetails('${uniqueId}')">
+                        <div class="cell-1">${col1Text}</div>
+                        <div class="cell-2 ${isNegative ? 'amount-negative' : 'amount-positive'}">
+                            ${isNegative ? '-' : ''}$${monto}
+                        </div>
+                        <div class="cell-3">
+                            <span class="status-badge ${badgeClass}">${col3Badge}</span>
+                        </div>
+                    </div>
+                    <div id="${uniqueId}" class="item-details">
+                        ${detailsHTML}
+                        <div style="display:flex; justify-content:space-between; margin-top:15px; font-size:0.75rem; color:#888;">
+                            <span style="font-weight:600">Ref: ${item.invoiceNumber || item.id.substring(0, 8)}</span>
+                            <span>
+                                ${item.dateObj ? item.dateObj.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''} |
+                                ${item.dateObj ? item.dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                            </span>
+                        </div>
+                    </div>
+                `;
+
+                container.appendChild(itemDiv);
+            });
+        }
+
+        function toggleDetails(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                // Alternar clase active para mostrar/ocultar
+                if (el.style.display === "block") {
+                    el.style.display = "none";
+                    el.classList.remove('active');
+                } else {
+                    el.style.display = "block";
+                    el.classList.add('active');
+                }
+            }
+        }
+
+        // HELPERS
+        function parseDate(data) {
+            if (data.timestamp && data.timestamp.toDate) return data.timestamp.toDate();
+            // Fallback para fechas string YYYY-MM-DD
+            if (data.date) {
+                const parts = data.date.split('-');
+                return new Date(parts[0], parts[1] - 1, parts[2]);
+            }
+            return new Date();
+        }
+
+        function formatDate(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+    </script>
+    <!-- Desatascador de Deploy: v.ForceUpdate -->
+</body>
+
+</html>

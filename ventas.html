@@ -1,0 +1,987 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taller Javier</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js?v=5"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js?v=5"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js?v=5"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js?v=5"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/ventas_styles.css?v=6">
+</head>
+
+<body>
+    <div class="status" id="status-message"></div>
+    <div class="connection-status" id="connection-status"></div>
+    <div class="loading-overlay" id="loading-overlay">
+        <div style="text-align: center;">
+            <i class="fas fa-spinner fa-spin" style="font-size: 3rem; margin-bottom: 15px;"></i>
+            <div>Procesando...</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <div style="display: flex; flex-direction: column; gap: 10px; padding: 5px 15px;">
+                <!-- Fila superior: Título y Navegación -->
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <h1 style="margin: 0; font-size: 1.5rem;">Taller Javier</h1>
+                        <button onclick="UIService.toggleDashboardLayout()" class="btn btn-info btn-small"
+                            title="Intercambiar izquierda/derecha"
+                            style="padding: 4px 10px; font-size: 0.8rem; border: none;">
+                            <i class="fas fa-exchange-alt"></i> VISTA
+                        </button>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end;">
+                        <button class="btn btn-success btn-small ingreso-btn" onclick="UIService.showIngresoModal()"
+                            title="Registrar ingreso de caja">
+                            <i class="fas fa-plus-circle"></i> <span class="desktop-only">INGRESO</span>
+                        </button>
+                        <button class="btn btn-info btn-small" id="backup-btn" title="Descargar copia de seguridad">
+                            <i class="fas fa-download"></i> <span class="desktop-only">RESPALDO</span>
+                        </button>
+                        <button class="btn btn-small retiro-btn" onclick="UIService.showRetiroModal()"
+                            title="Registrar retiro de caja">
+                            <i class="fas fa-hand-holding-usd"></i> <span class="desktop-only">RETIRO</span>
+                        </button>
+                        <button class="btn btn-small" id="printer-size-btn"
+                            onclick="PrintingService.togglePrinterSize()"
+                            title="Cambiar tamaño de impresora"
+                            style="background: #1e293b; color: #f1f5f9; border: 1px solid #475569; font-weight: bold; padding: 4px 10px; font-size: 0.8rem;">
+                            <i class="fas fa-print"></i> <span class="printer-size-label">57mm</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- LAYOUT DE 2 COLUMNAS -->
+        <div class="dashboard">
+            <!-- COLUMNA IZQUIERDA: PESTAÑAS (CARRITO, FACTURAS, GRUPOS, HISTORIAL) -->
+            <div class="dashboard-section">
+                <div class="tabs-header">
+                    <button class="tab-btn active" data-tab="carrito"><i class="fas fa-shopping-cart"></i>
+                        CARRITO</button>
+                    <button class="tab-btn" data-tab="facturas">FACTURAS</button>
+                    <button class="tab-btn" data-tab="grupos">GRUPOS</button>
+                    <button class="tab-btn" data-tab="historial">HISTORIAL</button>
+                    <div class="cart-total-header" id="total-amount">
+                        TOTAL: $0.00
+                    </div>
+                </div>
+
+                <div class="tabs-container">
+                    <!-- TAB: CARRITO -->
+                    <div class="tab-content active" id="tab-carrito">
+                        <div class="cart-container" id="cart-container">
+                            <div class="cart-header">
+                                <div>CANT</div>
+                                <div>DESCRIPCIÓN</div>
+                                <div>PRECIO UNIT.</div>
+                                <div>SUBTOTAL</div>
+                                <div>ACCIÓN</div>
+                            </div>
+                            <div class="cart-items-container" id="cart-items">
+                                <div class="empty-cart">
+                                    <i class="fas fa-shopping-cart"
+                                        style="font-size: 2rem; margin-bottom: 10px; opacity: 0.5;"></i>
+                                    <div>No hay productos agregados</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: FACTURAS -->
+                    <div class="tab-content" id="tab-facturas">
+                        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+                            <button class="btn btn-secondary" onclick="GrupoManager.openHistorialAbonosModal()">
+                                <i class="fas fa-receipt"></i> REIMPRIMIR ABONOS
+                            </button>
+                            <button class="btn btn-info" id="imprimir-saldos-btn"
+                                onclick="GrupoManager.imprimirSaldosEquipos()">
+                                <i class="fas fa-print"></i> IMPRIMIR SALDOS
+                            </button>
+                        </div>
+                        <div class="facturas-pendientes-container" id="facturas-pendientes-container">
+                            <div class="equipos-container">
+                                <div id="equipos-individuales" class="equipos-grid">
+                                </div>
+
+                                <div id="empty-equipos" class="empty-state" style="display: none;">
+                                    <i class="fas fa-cube"></i>
+                                    <div>No hay facturas pendientes</div>
+                                    <div style="font-size: 0.8rem; margin-top: 5px; color: #999;">Las ventas pendientes
+                                        aparecerán aquí</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: GRUPOS -->
+                    <div class="tab-content" id="tab-grupos">
+                        <div class="grupos-actions">
+                            <button class="btn btn-success" id="crear-grupo-btn">
+                                <i class="fas fa-plus"></i> CREAR GRUPO
+                            </button>
+                            <button class="btn btn-info" id="abonar-grupo-btn">
+                                <i class="fas fa-money-bill-wave"></i> ABONAR A GRUPO
+                            </button>
+                            <button class="btn btn-secondary" onclick="GrupoManager.openHistorialAbonosModal()">
+                                <i class="fas fa-receipt"></i> REIMPRIMIR ABONOS
+                            </button>
+                        </div>
+                        <div class="grupos-container" id="grupos-container">
+                            <div class="empty-state">
+                                <i class="fas fa-users"></i>
+                                <div>No hay grupos creados</div>
+                                <div style="font-size: 0.8rem; margin-top: 5px; color: #999;">Crea tu primer grupo para
+                                    organizar los equipos</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: HISTORIAL -->
+                    <div class="tab-content" id="tab-historial">
+                        <!-- Daily Summary -->
+                        <div id="daily-summary-container"
+                            style="display: none; background: rgba(59, 130, 246, 0.16); border: 1px solid rgba(59, 130, 246, 0.35); padding: 12px; border-radius: 6px; margin-bottom: 12px; border-left: 4px solid #3498db;">
+                            <h4
+                                style="margin-top: 0; margin-bottom: 8px; color: #f1f5f9; border-bottom: 1px solid #bdc3c7; padding-bottom: 5px; font-size: 0.95rem;">
+                                <i class="fas fa-chart-pie"></i> Resumen del Día
+                            </h4>
+                            <div id="daily-summary-content"
+                                style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px;">
+                            </div>
+                            <div id="daily-cash-summary"
+                                style="margin-top: 12px; padding-top: 8px; border-top: 1px dashed #bdc3c7; font-weight: bold; display: flex; justify-content: space-around; font-size: 1rem;">
+                            </div>
+                        </div>
+
+                        <!-- Filter by Equipo + Imprimir (con lupa) -->
+                        <div class="form-group" style="display: flex; align-items: center; gap: 8px;">
+                            <div style="position: relative; flex: 1; display: flex;">
+                                <div style="position: relative; flex: 1; display: flex;">
+                                    <input type="text" id="filter-historial"
+                                        placeholder="Equipo (TAB=local) o 12 - Cliente..."
+                                        style="width: 100%; padding-right: 30px; border-top-right-radius: 0; border-bottom-right-radius: 0;">
+                                    <button onclick="document.getElementById('filter-historial').value=''; SalesService.triggerGlobalSearch();" 
+                                        style="position: absolute; right: 5px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #999; cursor: pointer; padding: 5px; outline: none;" title="Limpiar búsqueda">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                                <button class="btn btn-secondary" onclick="SalesService.triggerGlobalSearch()"
+                                    title="Buscar en todo el historial"
+                                    style="border-top-left-radius: 0; border-bottom-left-radius: 0; padding: 0 15px; z-index: 1;">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                            <button class="btn btn-info" id="report-historial-btn" style="white-space: nowrap; background: #8e44ad; border: none; color: white;">
+                                <i class="fas fa-chart-bar"></i> REPORTE
+                            </button>
+                        </div>
+
+                        <div class="history-container">
+                            <div class="history-table-container">
+                                <table class="history-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Factura</th>
+                                            <th>Equipo</th>
+                                            <th>Total</th>
+                                            <th>Estado</th>
+                                            <th>Fecha</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="historial-body">
+                                        <tr>
+                                            <td colspan="6" class="empty-cart">Cargando historial...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COLUMNA DERECHA: FORMULARIO NUEVA VENTA -->
+            <div class="dashboard-section venta-form-section">
+                <h2 class="section-title">NUEVA VENTA</h2>
+
+                <input type="date" id="fecha-venta" class="fecha-input" style="display: none;">
+
+                <div class="venta-header">
+                    <div class="venta-line-1">
+                        <div class="form-group">
+                            <label for="equipo">Equipo</label>
+                            <input type="text" id="equipo" placeholder="Número" maxlength="4" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="cliente">Grupo</label>
+                            <input type="text" id="cliente" placeholder="Nombre del grupo">
+                        </div>
+
+                        <div>
+                            <button class="btn btn-success" id="contado-btn">CONTADO</button>
+                        </div>
+                    </div>
+
+                    <div class="venta-line-2">
+                        <div class="form-group">
+                            <label for="buscar-producto">Buscar Producto</label>
+                            <div class="search-container">
+                                <input type="text" id="buscar-producto"
+                                    placeholder="Código, descripción o formato: 3 pernos de culata $3">
+                                <div id="search-dropdown" class="search-dropdown"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <button class="btn btn-warning" id="pendiente-btn">
+                                PENDIENTE
+                            </button>
+                        </div>
+                    </div>
+                    
+                </div>
+                <div
+                    style="margin-top: 15px; text-align: center; padding-top: 10px; border-top: 1px dashed #ddd; display: flex; flex-direction: column; gap: 10px;">
+                    <button class="btn btn-secondary"
+                        onclick="window.open('servicios_editor.html', '_blank', 'width=900,height=700')"
+                        style="width: 100%; padding: 10px;">
+                        <i class="fas fa-tools"></i> GESTIONAR SERVICIOS
+                    </button>
+                    <button class="btn btn-info"
+                        onclick="window.open('analisis_financiero.html', '_blank', 'width=1000,height=800')"
+                        style="width: 100%; padding: 10px; background-color: #8e44ad; border: none; color: white;">
+                        <i class="fas fa-chart-line"></i> ANÁLISIS DE GANANCIAS
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de ingreso -->
+        <div id="ingreso-modal" class="modal-overlay">
+            <div class="modal-content">
+                <h3 style="margin-bottom: 15px; text-align: center; color: #27ae60;">Registrar Ingreso de Caja
+                </h3>
+
+                <div class="form-group">
+                    <label for="concepto-ingreso">Razón / Concepto:</label>
+                    <input type="text" id="concepto-ingreso" placeholder="Ej: Abono recibido, venta contado..."
+                        class="form-control">
+                </div>
+
+                <div class="form-group">
+                    <label for="monto-ingreso">Monto:</label>
+                    <input type="number" id="monto-ingreso" step="0.01" min="0.01" placeholder="0.00"
+                        style="font-size: 1.2rem; text-align: center; font-weight: bold; color: #27ae60;">
+                </div>
+
+                <div class="form-group">
+                    <label for="categoria-ingreso">Categoría:</label>
+                    <select id="categoria-ingreso" class="form-control">
+                        <option value="venta">Venta</option>
+                        <option value="abono">Abono</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button class="btn btn-success" id="process-ingreso-btn" style="flex: 1;">
+                        <i class="fas fa-save"></i> REGISTRAR INGRESO
+                    </button>
+                    <button class="btn btn-danger" id="close-ingreso-modal" style="flex: 1;">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Editar Ingreso -->
+        <div id="editar-ingreso-modal" class="modal-overlay">
+            <div class="modal-content">
+                <h3 style="margin-bottom: 15px; text-align: center; color: #27ae60;">Editar Ingreso de Caja</h3>
+
+                <div class="form-group">
+                    <label for="editar-concepto-ingreso">Concepto:</label>
+                    <input type="text" id="editar-concepto-ingreso" class="form-control">
+                </div>
+
+                <div class="form-group">
+                    <label for="editar-monto-ingreso">Monto:</label>
+                    <input type="number" id="editar-monto-ingreso" step="0.01" min="0.01" class="form-control">
+                </div>
+
+                <div class="form-group">
+                    <label for="editar-categoria-ingreso">Categoría:</label>
+                    <select id="editar-categoria-ingreso" class="form-control">
+                        <option value="venta">Venta</option>
+                        <option value="abono">Abono</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button class="btn btn-success" id="guardar-ingreso-btn" style="flex: 1;">GUARDAR
+                        CAMBIOS</button>
+                    <button class="btn btn-danger" id="cancelar-editar-ingreso-btn" style="flex: 1;">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Editar Retiro -->
+        <div id="editar-retiro-modal" class="modal-overlay">
+            <div class="modal-content">
+                <h3 style="margin-bottom: 15px; text-align: center; color: #9b59b6;">Editar Retiro de Caja</h3>
+
+                <div class="form-group">
+                    <label for="editar-concepto-retiro">Concepto:</label>
+                    <input type="text" id="editar-concepto-retiro" class="form-control">
+                </div>
+
+                <div class="form-group">
+                    <label for="editar-monto-retiro">Monto:</label>
+                    <input type="number" id="editar-monto-retiro" step="0.01" min="0.01" class="form-control">
+                </div>
+
+                <div class="form-group">
+                    <label for="editar-categoria-retiro">Categoría:</label>
+                    <select id="editar-categoria-retiro" class="form-control">
+                        <option value="compra">Compra de materiales</option>
+                        <option value="gastos">Gastos operativos</option>
+                        <option value="herramientas">Herramientas</option>
+                        <option value="otros">Otros</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button class="btn btn-success" id="guardar-retiro-btn" style="flex: 1;">GUARDAR
+                        CAMBIOS</button>
+                    <button class="btn btn-danger" id="cancelar-editar-retiro-btn" style="flex: 1;">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de confirmación de abono inicial -->
+        <div id="confirmacion-abono-modal" class="modal-overlay">
+            <div class="modal-content confirmacion-abono-modal">
+                <h3 style="margin-bottom: 15px; text-align: center;">Factura Pendiente con Abono Inicial</h3>
+                <div style="margin-bottom: 20px;">
+                    <p>¿Desea registrar un abono inicial para esta factura pendiente?</p>
+                    <div style="background: #1e293b; border: 1px solid #334155; padding: 15px; border-radius: 6px; margin: 15px 0;">
+                        <div><strong>Total de la venta:</strong> $<span id="confirmacion-total">0.00</span>
+                        </div>
+                        <div><strong>Equipo:</strong> <span id="confirmacion-equipo"></span></div>
+                        <div><strong>Grupo:</strong> <span id="confirmacion-cliente"></span></div>
+                    </div>
+                </div>
+
+                <div class="confirmacion-buttons">
+                    <button class="btn btn-success" id="confirmar-con-abono-btn">
+                        <i class="fas fa-money-bill-wave"></i> CON ABONO
+                    </button>
+                    <button class="btn btn-warning" id="continuar-sin-abono-btn">
+                        <i class="fas fa-forward"></i> SIN ABONO
+                    </button>
+                </div>
+
+                <button class="btn btn-danger" id="cancelar-confirmacion-btn" style="margin-top: 10px; width: 100%;">
+                    <i class="fas fa-times"></i> CANCELAR
+                </button>
+            </div>
+        </div>
+
+        <!-- Modal de abono inicial -->
+        <div id="abono-inicial-modal" class="modal-overlay">
+            <div class="modal-content">
+                <h3 style="margin-bottom: 15px; text-align: center;">Registrar Abono Inicial</h3>
+                <div style="margin-bottom: 20px;">
+                    <div style="background: #1e293b; border: 1px solid #334155; padding: 15px; border-radius: 6px;">
+                        <div><strong>Total de la venta:</strong> $<span id="abono-modal-total">0.00</span></div>
+                        <div><strong>Equipo:</strong> <span id="abono-modal-equipo"></span></div>
+                        <div><strong>Grupo:</strong> <span id="abono-modal-cliente"></span></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="monto-abono-inicial">Monto del Abono Inicial:</label>
+                    <input type="number" id="monto-abono-inicial" step="0.01" min="0.01" placeholder="0.00"
+                        style="font-size: 1.2rem; text-align: center; font-weight: bold;">
+                </div>
+
+                <div
+                    style="background: rgba(59, 130, 246, 0.16); border: 1px solid rgba(59, 130, 246, 0.35); padding: 12px; border-radius: 6px; margin: 15px 0; text-align: center;">
+                    <div><strong>Saldo Pendiente después del abono:</strong></div>
+                    <div style="font-size: 1.4rem; font-weight: bold; color: #fb923c;" id="saldo-despues-abono">
+                        $0.00
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <button class="btn btn-success" id="procesar-venta-con-abono-btn" style="flex: 1;">
+                        <i class="fas fa-check"></i> PROCESAR VENTA CON ABONO
+                    </button>
+                    <button class="btn btn-danger" id="cancelar-abono-inicial-btn" style="flex: 1;">
+                        <i class="fas fa-times"></i> CANCELAR
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Editar Ingreso -->
+        <div id="editar-ingreso-modal" class="modal-overlay">
+            <div class="modal-content">
+                <h3>Editar Ingreso</h3>
+                <input type="hidden" id="edit-ingreso-id">
+                <div class="form-group">
+                    <label for="edit-concepto-ingreso">Concepto:</label>
+                    <input type="text" id="edit-concepto-ingreso" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="edit-monto-ingreso">Monto:</label>
+                    <input type="number" id="edit-monto-ingreso" step="0.01" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="edit-categoria-ingreso">Categoría:</label>
+                    <select id="edit-categoria-ingreso" class="form-control">
+                        <option value="venta">Venta</option>
+                        <option value="abono">Abono</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <button class="btn btn-success" onclick="SalesService.processEditarIngreso()"
+                        style="flex: 1;">GUARDAR</button>
+                    <button class="btn btn-danger" onclick="ModalService.closeEditarIngresoModal()"
+                        style="flex: 1;">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Editar Retiro -->
+        <div id="editar-retiro-modal" class="modal-overlay">
+            <div class="modal-content">
+                <h3>Editar Retiro</h3>
+                <input type="hidden" id="edit-retiro-id">
+                <div class="form-group">
+                    <label for="edit-concepto-retiro">Concepto:</label>
+                    <input type="text" id="edit-concepto-retiro" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="edit-monto-retiro">Monto:</label>
+                    <input type="number" id="edit-monto-retiro" step="0.01" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="edit-categoria-retiro">Categoría:</label>
+                    <select id="edit-categoria-retiro" class="form-control">
+                        <option value="compra">Compra de materiales</option>
+                        <option value="gastos">Gastos operativos</option>
+                        <option value="herramientas">Herramientas</option>
+                        <option value="otros">Otros</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <button class="btn btn-success" onclick="SalesService.processEditarRetiro()"
+                        style="flex: 1;">GUARDAR</button>
+                    <button class="btn btn-danger" onclick="ModalService.closeEditarRetiroModal()"
+                        style="flex: 1;">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modales existentes -->
+        <div class="modal-overlay" id="detalle-modal">
+            <div class="modal-content" id="detalle-modal-box" style="width: 94%; max-width: 1280px; height: 95vh; max-height: 95vh; display: flex; flex-direction: column; overflow: hidden; padding: 16px 22px;">
+                <button onclick="document.getElementById('detalle-modal').style.display='none'"
+                    style="position: absolute; top: 14px; right: 18px; z-index: 20; background: #e74c3c; color: white; border: none; width: 34px; height: 34px; border-radius: 50%; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center;"
+                    title="Cerrar">✕</button>
+                <div id="detalle-modal-content" style="flex: 1; overflow-y: auto; padding-right: 6px;"></div>
+                <div style="display: flex; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0; flex-shrink: 0;">
+                    <button class="btn btn-info" id="capturar-detalle-modal" style="flex: 1;">
+                        <i class="fas fa-camera"></i> CAPTURAR
+                    </button>
+                    <button class="btn btn-success" id="imprimir-detalle-modal" style="flex: 1;">
+                        <i class="fas fa-print"></i> IMPRIMIR HISTORIAL
+                    </button>
+                    <button class="btn btn-primary" id="close-detalle-modal" style="flex: 1;">
+                        CERRAR
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal para Editar Datos de Factura (Fecha, Equipo, Grupo) -->
+        <div class="modal-overlay" id="editar-datos-factura-modal" style="z-index: 2600;">
+            <div class="modal-content" style="max-width: 460px; border-radius: 14px; padding: 22px; box-shadow: 0 15px 35px rgba(0,0,0,0.25);">
+                <div style="text-align: center; border-bottom: 2px solid #f39c12; padding-bottom: 12px; margin-bottom: 16px;">
+                    <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.5px; color: #7f8c8d; font-weight: 700;">Modificar Encabezado</div>
+                    <h3 style="margin: 4px 0 0 0; color: #f1f5f9; font-size: 1.35rem; font-weight: 800;">
+                        <i class="fas fa-edit" style="color: #f39c12; margin-right: 6px;"></i>Editar Datos de Factura
+                    </h3>
+                    <div id="edit-datos-factura-num" style="margin-top: 4px; font-size: 0.9rem; font-weight: 700; color: #3498db;">#---</div>
+                </div>
+
+                <input type="hidden" id="edit-datos-factura-id">
+
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label for="edit-datos-fecha" style="display: block; font-weight: 700; color: #34495e; margin-bottom: 6px; font-size: 0.9rem;">
+                        <i class="fas fa-calendar-alt" style="color: #3498db; margin-right: 5px;"></i>Fecha de la Factura:
+                    </label>
+                    <input type="date" id="edit-datos-fecha" class="form-control" style="width: 100%; padding: 10px 12px; border: 2px solid #cbd5e1; border-radius: 8px; font-size: 1rem; font-weight: 700; color: #f1f5f9;">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label for="edit-datos-equipo" style="display: block; font-weight: 700; color: #34495e; margin-bottom: 6px; font-size: 0.9rem;">
+                        <i class="fas fa-motorcycle" style="color: #e67e22; margin-right: 5px;"></i>Número de Equipo:
+                    </label>
+                    <input type="text" id="edit-datos-equipo" maxlength="4" placeholder="Ej: 100" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="form-control" style="width: 100%; padding: 10px 12px; border: 2px solid #cbd5e1; border-radius: 8px; font-size: 1.1rem; font-weight: 800; color: #f1f5f9; text-align: center;">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 18px;">
+                    <label for="edit-datos-cliente" style="display: block; font-weight: 700; color: #34495e; margin-bottom: 6px; font-size: 0.9rem;">
+                        <i class="fas fa-users" style="color: #8e44ad; margin-right: 5px;"></i>Nombre de Grupo / Cliente:
+                    </label>
+                    <input type="text" id="edit-datos-cliente" placeholder="Dejar vacío si solo usa el número de equipo" class="form-control" style="width: 100%; padding: 10px 12px; border: 2px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; font-weight: 600; color: #f1f5f9;">
+                </div>
+
+                <div style="margin-bottom: 16px; padding-top: 10px; border-top: 1px dashed #cbd5e1;">
+                    <button type="button" onclick="GrupoManager.enviarFacturaAlCarritoDesdeModal()"
+                        style="width: 100%; padding: 9px 12px; background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; border-radius: 8px; font-weight: 700; font-size: 0.82rem; cursor: pointer;">
+                        <i class="fas fa-shopping-cart"></i> ¿Necesitas cambiar productos o precios? Pasar al Carrito
+                    </button>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" class="btn btn-danger" onclick="document.getElementById('editar-datos-factura-modal').style.display='none'" style="flex: 1; height: 42px;">
+                        CANCELAR
+                    </button>
+                    <button type="button" class="btn btn-success" onclick="GrupoManager.guardarDatosFacturaEditada()" style="flex: 1; height: 42px; font-weight: 800;">
+                        <i class="fas fa-save"></i> GUARDAR DATOS
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="grupo-detalle-modal">
+            <div class="modal-content" style="width: 94%; max-width: 1280px; height: 95vh; max-height: 95vh; display: flex; flex-direction: column; overflow: hidden; padding: 16px 22px;">
+                <div id="grupo-detalle-modal-content" style="flex: 1; overflow-y: auto; padding-right: 6px;"></div>
+                <div style="display: flex; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0; flex-shrink: 0;">
+                    <button class="btn btn-success" id="imprimir-grupo-detalle-modal"
+                        style="flex: 1;"><i class="fas fa-print"></i> IMPRIMIR GRUPO</button>
+                    <button class="btn btn-primary" id="close-grupo-detalle-modal"
+                        style="flex: 1;">CERRAR</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="crear-grupo-modal">
+            <div class="modal-content create-grupo-modal">
+                <h3 style="margin-bottom: 15px; text-align: center;">Crear Nuevo Grupo</h3>
+                <div class="form-group">
+                    <label for="nombre-grupo">Nombre del Grupo:</label>
+                    <input type="text" id="nombre-grupo" placeholder="Ej: Grupo A" class="form-control">
+                </div>
+
+                <div class="form-group">
+                    <label>Seleccionar Equipos (Máx. 130):</label>
+                    <div class="all-equipos-grid" id="all-equipos-grid">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Equipos Seleccionados: (<span id="contador-equipos">0</span>/130)</label>
+                    <div class="selected-equipos" id="selected-equipos-list">
+                        <div style="color: #999; text-align: center; font-size: 0.8rem;">No hay equipos
+                            seleccionados
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <button class="btn btn-success" id="guardar-grupo-btn" style="flex: 1;">CREAR GRUPO</button>
+                    <button class="btn btn-danger" id="cancelar-grupo-btn" style="flex: 1;">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="editar-grupo-modal">
+            <div class="modal-content edit-grupo-modal">
+                <h3 style="margin-bottom: 15px; text-align: center;">Editar Grupo</h3>
+                <div class="form-group">
+                    <label for="editar-nombre-grupo">Nombre del Grupo:</label>
+                    <input type="text" id="editar-nombre-grupo" placeholder="Ej: Grupo A" class="form-control">
+                </div>
+
+                <div class="form-group">
+                    <label>Seleccionar Equipos (Máx. 130):</label>
+                    <div class="all-equipos-grid" id="editar-all-equipos-grid">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Equipos Seleccionados: (<span id="editar-contador-equipos">0</span>/130)</label>
+                    <div class="selected-equipos" id="editar-selected-equipos-list">
+                        <div style="color: #999; text-align: center; font-size: 0.8rem;">No hay equipos
+                            seleccionados
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <button class="btn btn-success" id="actualizar-grupo-btn" style="flex: 1;">ACTUALIZAR
+                        GRUPO</button>
+                    <button class="btn btn-danger" id="cancelar-editar-grupo-btn" style="flex: 1;">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="invoice-modal" class="modal-overlay">
+            <div class="modal-content">
+                <div id="invoice-modal-content"></div>
+                <button class="btn btn-primary" id="close-invoice-modal"
+                    style="margin-top: 15px; width: 100%;">CERRAR</button>
+            </div>
+        </div>
+
+        <div id="abono-modal" class="modal-overlay">
+            <div class="modal-content" style="max-width: 450px;">
+                <h3 style="margin-bottom: 15px; text-align: center; color: #2f3542; font-weight: 800;">Registrar Abono</h3>
+                <div id="abono-modal-content"></div>
+                
+                <div class="opt2-input-wrapper">
+                    <label>¿Cuánto vas a abonar hoy?</label>
+                    <div class="opt2-input-field">
+                        <input type="number" id="monto-abono" step="0.01" min="0.01" placeholder="0.00" oninput="SalesService.calcularSaldoRestanteIndividual()">
+                    </div>
+                </div>
+
+                <!-- SALDO RESTANTE -->
+                <div id="single-abono-saldo-restante-container" style="background: rgba(249, 115, 22, 0.14); border: 1px dashed #ff4757; padding: 12px; border-radius: 12px; margin-top: 15px; text-align: center; display: none;">
+                    <span style="font-size: 12px; font-weight: bold; color: #747d8c; text-transform: uppercase;">Nuevo Saldo Pendiente</span>
+                    <div id="single-abono-saldo-restante" style="font-size: 24px; font-weight: 800; color: #ff4757;">$0.00</div>
+                </div>
+
+                <div class="opt2-actions" style="margin-top: 20px;">
+                    <button class="opt2-btn cancel" id="close-abono-modal">⊗ CERRAR</button>
+                    <button class="opt2-btn submit" id="process-abono-btn">✓ PROCESAR ABONO</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="bulk-abono-modal" class="modal-overlay">
+            <div class="modal-content" style="max-width: 850px; background: transparent; padding: 0; box-shadow: none;">
+                <div class="modal-opt2">
+                    <div class="modal-opt2-header">
+                        <div>
+                            <h2 style="margin: 0; font-size: 28px; color: #2f3542; font-weight: 800;">Grupo: <span id="bulk-abono-grupo-nombre"></span></h2>
+                            <div id="bulk-abono-fecha" style="color: #a4b0be; font-size: 14px; margin-top: 5px;"></div>
+                        </div>
+                        <div style="background: #3498db; color: white; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold;">Abono Masivo</div>
+                    </div>
+        
+                    <div id="bulk-abono-info" style="display:none; grid-column: 1 / -1; background: rgba(59, 130, 246, 0.16); border: 1px solid rgba(59, 130, 246, 0.35); padding: 12px; border-radius: 6px; font-size: 14px; color: #f1f5f9;"></div>
+
+                    <div id="bulk-abono-fusion-filter" style="grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; margin-bottom: 6px;">
+                        <span style="font-size: 12px; font-weight: 800; color: #475569; text-transform: uppercase;">Tipo de Facturas a Abonar:</span>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <button type="button" class="bulk-filter-btn" data-filter="todas" onclick="GrupoManager.setBulkFusionFilter('todas')" style="padding: 5px 12px; border-radius: 16px; border: 1px solid #3498db; background: #3498db; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;">TODAS</button>
+                            <button type="button" class="bulk-filter-btn" data-filter="fusionadas" onclick="GrupoManager.setBulkFusionFilter('fusionadas')" style="padding: 5px 12px; border-radius: 16px; border: 1px solid #cbd5e1; background: #fff; color: #475569; font-size: 12px; font-weight: 700; cursor: pointer;">FUSIONADAS</button>
+                            <button type="button" class="bulk-filter-btn" data-filter="individuales" onclick="GrupoManager.setBulkFusionFilter('individuales')" style="padding: 5px 12px; border-radius: 16px; border: 1px solid #cbd5e1; background: #fff; color: #475569; font-size: 12px; font-weight: 700; cursor: pointer;">INDIVIDUALES</button>
+                        </div>
+                    </div>
+        
+                    <!-- Columna Izquierda: Tarjetas -->
+                    <div class="modal-opt2-left" id="bulk-abono-left-col">
+                        <div id="bulk-abono-equipos-list-wrapper">
+                            <div id="bulk-abono-equipos-list"></div>
+                        </div>
+                    </div>
+        
+                    <!-- Columna Derecha: Formulario de Impacto -->
+                    <div class="modal-opt2-right">
+                        <div class="opt2-total-box">
+                            <p>Deuda Total del Grupo</p>
+                            <h3 id="bulk-abono-total">0.00</h3>
+                        </div>
+        
+                        <div class="opt2-input-wrapper">
+                            <label>¿Cuánto vas a abonar hoy?</label>
+                            <div class="opt2-input-field">
+                                <input type="number" id="monto-bulk-abono" step="0.01" min="0.01" placeholder="0.00" oninput="GrupoManager.calcularSaldoRestante()">
+                            </div>
+                        </div>
+        
+                        <!-- SALDO RESTANTE -->
+                        <div id="saldo-restante-container" style="background: rgba(249, 115, 22, 0.14); border: 1px dashed #ff4757; padding: 12px; border-radius: 12px; margin-top: 15px; text-align: center; display: none;">
+                            <span style="font-size: 12px; font-weight: bold; color: #747d8c; text-transform: uppercase;">Saldo Pendiente</span>
+                            <div id="saldo-restante" style="font-size: 24px; font-weight: 800; color: #ff4757;">$0.00</div>
+                        </div>
+        
+                        <div class="opt2-actions">
+                            <button id="close-bulk-abono-modal" class="opt2-btn cancel">⊗ CERRAR</button>
+                            <button id="process-bulk-abono-btn" class="opt2-btn submit">✓ PROCESAR ABONO</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Historial y Reimpresión de Abonos -->
+        <div id="historial-abonos-modal" class="modal-overlay" style="display: none; align-items: center; justify-content: center;">
+            <div class="modal-content" style="max-width: 650px; width: 95%; max-height: 85vh; display: flex; flex-direction: column;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 12px;">
+                    <h3 style="margin: 0; color: #0f172a;"><i class="fas fa-receipt" style="color: #3498db;"></i> Comprobantes de Abonos Guardados</h3>
+                    <button type="button" class="btn btn-danger" onclick="document.getElementById('historial-abonos-modal').style.display='none'" style="padding: 5px 12px;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <input type="text" id="historial-abonos-search" placeholder="🔍 Buscar por grupo, equipo, factura o fecha..." oninput="GrupoManager.renderHistorialAbonosList()" style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; margin-bottom: 12px;">
+                <div id="historial-abonos-list" style="overflow-y: auto; flex: 1; padding-right: 4px;"></div>
+            </div>
+        </div>
+
+        <!-- Modal de Confirmación de Impresión de Abono -->
+        <div id="abono-print-confirm-modal" class="modal-overlay" style="display: none; align-items: center; justify-content: center; z-index: 3000;">
+            <div class="modal-content" style="max-width: 440px; width: 92%; text-align: center; border-radius: 14px; padding: 24px;">
+                <div style="width: 54px; height: 54px; background: #dcfce7; color: #16a34a; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px auto; font-size: 26px;">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h3 style="margin: 0 0 8px 0; color: #0f172a; font-weight: 800;">Abono Registrado</h3>
+                <div id="abono-print-confirm-summary" style="font-size: 14px; color: #475569; margin-bottom: 18px; line-height: 1.5;"></div>
+                <div style="display: flex; gap: 10px; justify-content: center;">
+                    <button type="button" id="abono-print-confirm-btn" class="btn btn-success" style="flex: 1; padding: 12px 16px; font-weight: 800; font-size: 15px;">
+                        <i class="fas fa-print"></i> IMPRIMIR TICKET
+                    </button>
+                    <button type="button" onclick="document.getElementById('abono-print-confirm-modal').style.display='none'" class="btn btn-secondary" style="padding: 12px 18px; font-weight: 700;">
+                        CERRAR
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Opciones de Impresión para Facturas Fusionadas -->
+        <div id="fusion-print-modal" class="modal-overlay" style="display: none; align-items: center; justify-content: center; z-index: 3000;">
+            <div class="modal-content" style="max-width: 460px; width: 92%; text-align: center; border-radius: 14px; padding: 24px;">
+                <div style="width: 54px; height: 54px; background: #ede9fe; color: #7c3aed; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px auto; font-size: 24px;">
+                    <i class="fas fa-print"></i>
+                </div>
+                <h3 style="margin: 0 0 6px 0; color: #0f172a; font-weight: 800;">Imprimir Facturas Fusionadas</h3>
+                <div id="fusion-print-subtitle" style="font-size: 13px; color: #64748b; margin-bottom: 18px;"></div>
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
+                    <button type="button" id="fusion-print-actual-btn" class="btn btn-info" style="width: 100%; padding: 12px 16px; font-weight: 800; font-size: 14px; text-align: left; display: flex; justify-content: space-between; align-items: center;">
+                        <span><i class="fas fa-list-ul"></i> 1. Impresión Actual (Por Factura)</span>
+                        <span style="font-size: 11px; opacity: 0.9;">Con totales por bloque</span>
+                    </button>
+                    <button type="button" id="fusion-print-solida-btn" class="btn btn-success" style="width: 100%; padding: 12px 16px; font-weight: 800; font-size: 14px; text-align: left; display: flex; justify-content: space-between; align-items: center; background: #7c3aed; border-color: #7c3aed;">
+                        <span><i class="fas fa-receipt"></i> 2. Impresión Sólida (Un Solo Ticket)</span>
+                        <span style="font-size: 11px; opacity: 0.9;">Total único al final</span>
+                    </button>
+                </div>
+                <button type="button" onclick="document.getElementById('fusion-print-modal').style.display='none'" class="btn btn-secondary" style="width: 100%; padding: 10px 18px; font-weight: 700;">
+                    CERRAR
+                </button>
+            </div>
+        </div>
+
+        <div id="link-product-modal" class="modal-overlay">
+            <div class="modal-content">
+                <h3 style="margin-bottom: 15px; text-align: center; color: #3498db;">Vincular con Inventario</h3>
+                <p style="font-size: 0.9em; color: #666; margin-bottom: 15px;">
+                    Busque el producto correcto en el inventario para reemplazar el ítem seleccionado.
+                    Se mantendrán el precio y cantidad actuales.
+                </p>
+                <div class="form-group">
+                    <input type="text" id="link-search-input" placeholder="Buscar producto en inventario..."
+                        class="form-control" oninput="SalesService.searchLinkProduct(this.value)">
+                </div>
+                <div id="link-results"
+                    style="max-height: 200px; overflow-y: auto; border: 1px solid #eee; border-radius: 4px;">
+                    <!-- Results go here -->
+                </div>
+                <div style="margin-top: 15px; text-align: right;">
+                    <button class="btn btn-danger"
+                        onclick="document.getElementById('link-product-modal').style.display='none'">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="retiro-modal" class="modal-overlay">
+            <div class="modal-content">
+                <h3 style="margin-bottom: 15px; text-align: center; color: #9b59b6;">Registrar Retiro de Caja
+                </h3>
+
+                <div class="form-group">
+                    <label for="concepto-retiro">Concepto / Razón:</label>
+                    <input type="text" id="concepto-retiro" placeholder="Ej: Compra de materiales, Pago de luz..."
+                        class="form-control">
+                </div>
+
+                <div class="form-group">
+                    <label for="monto-retiro">Monto a Retirar:</label>
+                    <input type="number" id="monto-retiro" step="0.01" min="0.01" placeholder="0.00"
+                        style="font-size: 1.2rem; text-align: center; font-weight: bold; color: #c0392b;">
+                </div>
+
+                <div class="form-group">
+                    <label for="categoria-retiro">Categoría:</label>
+                    <select id="categoria-retiro" class="form-control">
+                        <option value="compra">Compra de materiales</option>
+                        <option value="gastos">Gastos operativos</option>
+                        <option value="herramientas">Herramientas</option>
+                        <option value="otros">Otros</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button class="btn retiro-btn" id="process-retiro-btn" style="flex: 1;">
+                        <i class="fas fa-save"></i> REGISTRAR RETIRO
+                    </button>
+                    <button class="btn btn-danger" id="close-retiro-modal" style="flex: 1;">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIGURACIÓN DE PRÓXIMO CAMBIO -->
+    <div id="proximo-cambio-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 450px; background: #162032; border: 1px solid #2c3e55; padding: 25px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.15);">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <div style="font-size: 2.5rem; color: #f39c12; margin-bottom: 10px;">
+                    <i class="fas fa-oil-can"></i>
+                </div>
+                <h3 style="margin: 0; color: #f1f5f9; font-size: 1.4rem; font-weight: 800;">Próximo Cambio</h3>
+                <div id="proximo-cambio-sub" style="color: #7f8c8d; font-size: 0.9rem; margin-top: 5px; font-weight: 500;">Equipo --</div>
+            </div>
+
+            <!-- Input para Intervalo de Días -->
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label style="font-weight: 600; color: #34495e; font-size: 0.9rem; display: block; margin-bottom: 5px; text-align: left;">Días para Cambio de Aceite (Intervalo)</label>
+                <div style="display: flex; gap: 10px; align-items: center; margin-top: 5px;">
+                    <input type="number" id="config-cambio-intervalo" value="20" min="1" max="365" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; font-weight: bold; text-align: center;" oninput="FacturasTabManager.actualizarFechaCalculada()">
+                    <span style="font-size: 0.9rem; color: #7f8c8d; font-weight: bold; white-space: nowrap;">días</span>
+                </div>
+                <small style="color: #95a5a6; display: block; margin-top: 4px; font-size: 0.75rem; text-align: left;">Por defecto son 20 días. Solo se guardará en base de datos si se modifica o personaliza.</small>
+            </div>
+
+            <!-- Selector de Tipo de Cambio -->
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label style="font-weight: 600; color: #34495e; font-size: 0.9rem; display: block; margin-bottom: 5px; text-align: left;">Tipo de Próximo Cambio Programado</label>
+                <select id="config-cambio-tipo" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 0.9rem; font-weight: 500; margin-top: 5px;" onchange="FacturasTabManager.actualizarFechaCalculada()">
+                    <option value="ACEITE">🛢️ Cambio de Aceite / Motor</option>
+                    <option value="CAJA">⚙️ Cambio de Caja / Transmisión</option>
+                </select>
+            </div>
+
+            <!-- Fecha Programada -->
+            <div class="form-group" style="margin-bottom: 20px; background: #1e293b; border: 1px solid #334155; padding: 12px; border-radius: 10px; border: 1px solid #ecf0f1;">
+                <label style="font-weight: 600; color: #34495e; font-size: 0.9rem; display: block; margin-bottom: 5px; text-align: left;">Fecha Programada del Próximo Cambio</label>
+                <input type="date" id="config-cambio-fecha" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; font-weight: bold; text-align: center; margin-top: 5px; background: #162032; border: 1px solid #2c3e55;">
+                <small style="color: #7f8c8d; display: block; margin-top: 4px; font-size: 0.75rem; text-align: center;">Calculado automáticamente pero puedes modificarlo manualmente.</small>
+            </div>
+
+            <!-- Botones de Acción -->
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn btn-success" id="btn-guardar-config-cambio" style="flex: 1; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 0.9rem; border: none; cursor: pointer; background: #27ae60; color: white;" onclick="FacturasTabManager.guardarConfiguracionCambio()">
+                    <i class="fas fa-save"></i> GUARDAR
+                </button>
+                <button class="btn btn-danger" style="flex: 1; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 0.9rem; border: none; cursor: pointer; background: #e74c3c; color: white;" onclick="document.getElementById('proximo-cambio-modal').style.display = 'none'">
+                    CANCELAR
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIGURACIÓN DE PRÓXIMOS CAMBIOS PARA GRUPOS -->
+    <div id="proximos-cambios-grupo-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 600px; background: #162032; border: 1px solid #2c3e55; padding: 25px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.15);">
+            <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px solid #ecf0f1; padding-bottom: 15px;">
+                <div style="font-size: 2.5rem; color: #8e44ad; margin-bottom: 10px;">
+                    <i class="fas fa-motorcycle"></i>
+                </div>
+                <h3 style="margin: 0; color: #f1f5f9; font-size: 1.4rem; font-weight: 800;">Próximos Cambios del Grupo</h3>
+                <div id="proximos-cambios-grupo-sub" style="color: #7f8c8d; font-size: 0.9rem; margin-top: 5px; font-weight: 500;">Grupo: --</div>
+            </div>
+
+            <!-- Lista de Equipos con sus Estados de Cambio -->
+            <div id="proximos-cambios-grupo-lista" style="max-height: 350px; overflow-y: auto; margin-bottom: 20px; padding: 5px;">
+                <!-- Se rellena dinámicamente -->
+            </div>
+
+             <!-- Botón Cerrar -->
+             <div style="text-align: right;">
+                 <button class="btn btn-secondary" style="padding: 10px 24px; border-radius: 8px; font-weight: bold; cursor: pointer; border: none; background: #718096; color: white;" onclick="document.getElementById('proximos-cambios-grupo-modal').style.display = 'none'; if(typeof FacturasTabManager !== 'undefined') FacturasTabManager.activeGroupConfigId = null;">
+                     CERRAR
+                 </button>
+             </div>
+        </div>
+    </div>
+
+    <!-- Módulos base (sin dependencias) -->
+
+    <script>
+        // Asegurar que firebase esté disponible globalmente para todos los módulos
+        window.firebase = window.firebase || {};
+        var firebase = window.firebase;
+    </script>
+    <script src="js/Config.js?v=5"></script>
+    <script src="js/ErrorHandler.js?v=5"></script>
+    <script src="js/DateUtils.js?v=5"></script>
+    <script src="js/ConnectionManager.js?v=5"></script>
+    <script src="js/ProductCache.js?v=5"></script>
+    <script src="js/AppState.js?v=5"></script>
+
+    <!-- Módulos de servicio -->
+    <script src="js/PrintingService.js?v=15"></script>
+    <script src="js/HistorialService.js?v=5"></script>
+    <script src="js/DataService.js?v=7"></script>
+    <script src="js/RealTimeHistoryManager.js?v=5"></script>
+
+    <!-- Módulos de UI -->
+    <script src="js/UIService.js?v=6"></script>
+    <script src="js/ModalService.js?v=6"></script>
+    <script src="js/SalesService.js?v=15"></script>
+
+    <!-- Grupo Manager & Tabs -->
+    <script src="js/GrupoManager.js?v=21"></script>
+    <script src="js/GrupoManagerPatch.js?v=10"></script>
+    <script src="js/FacturasTabManager.js?v=8"></script>
+    <script src="js/GruposTabManager.js?v=7"></script>
+
+    <!-- App principal (inicialización) -->
+    <script src="js/App.js?v=7"></script>
+
+    <!-- Script de seguridad para garantizar visualización -->
+    <script>
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                // 1. Ocultar overlay de carga si sigue activo por error
+                const overlay = document.getElementById('loading-overlay');
+                if (overlay && getComputedStyle(overlay).display !== 'none') {
+                    console.warn("Safety: Forzando ocultar loading overlay");
+                    overlay.style.display = 'none';
+                }
+
+                // 2. Asegurar que las pestañas sean visibles
+                const tabsHeader = document.querySelector('.tabs-header');
+                if (tabsHeader && getComputedStyle(tabsHeader).display === 'none') {
+                    console.warn("Safety: Forzando mostrar pestañas");
+                    tabsHeader.style.display = 'flex';
+                }
+
+                // 3. Asegurar dashboard visible
+                const dashboard = document.querySelector('.dashboard-section');
+                if (dashboard && getComputedStyle(dashboard).display === 'none') {
+                    dashboard.style.display = 'flex';
+                }
+            }, 2500);
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1749 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Taller Javier - Móvil</title>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <!-- Iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            /* Paleta Dark Premium */
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --bg-input: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+
+            --nav-height: 55px;
+            /* Reducido de 65px */
+            --header-height: 50px;
+            /* Reducido de 60px */
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            /* Reducido de 16px */
+            overflow-x: hidden;
+            padding-bottom: calc(var(--nav-height) + 10px);
+        }
+
+        /* --- HEADER --- */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            height: var(--header-height);
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            /* Menos padding lateral */
+        }
+
+        .header-logo {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .header-logo i {
+            color: var(--accent-color);
+        }
+
+        .user-selector {
+            background: var(--bg-input);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            outline: none;
+            max-width: 140px;
+        }
+
+        /* --- CONTENEDOR PRINCIPAL --- */
+        .main-container {
+            padding: 12px;
+            /* Menos padding */
+            min-height: calc(100vh - var(--header-height) - var(--nav-height));
+        }
+
+        .view-section {
+            display: none;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(3px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* --- FORMULARIOS --- */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            /* Menos gap */
+            margin-bottom: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 10px;
+        }
+
+        .form-group.full-width {
+            grid-column: span 2;
+        }
+
+        label {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid transparent;
+            color: white;
+            padding: 8px 10px;
+            /* Input mas compacto */
+            border-radius: 8px;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            background: #4ef2;
+            /* Ligeramente más claro */
+        }
+
+        /* --- BUSCADOR --- */
+        .search-container {
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .search-clear-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 5px;
+            display: none;
+            z-index: 10;
+        }
+
+        .search-input {
+            padding-left: 36px;
+            padding-right: 36px;
+            height: 40px;
+            /* Reducido de 50px */
+            border-radius: 20px;
+            /* Pill shape */
+            font-size: 0.95rem;
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+        }
+
+        /* --- RESULTADOS BUSQUEDA --- */
+        .results-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            /* Menos espacio entre items */
+        }
+
+        .product-card {
+            background: var(--bg-card);
+            padding: 10px 12px;
+            /* Padding reducido */
+            border-radius: 10px;
+            /* Bordes menos redondeados */
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .prod-info h4 {
+            margin: 0 0 2px 0;
+            font-size: 0.85rem;
+            /* Texto mas pequeño */
+            color: var(--text-primary);
+            width: 100%;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .prod-info p {
+            margin: 0;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        .prod-price {
+            font-weight: 700;
+            color: var(--success-color);
+            font-size: 0.95rem;
+            margin-top: 2px;
+        }
+
+        .add-btn {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            width: 32px;
+            /* Boton mas pequeño */
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-left: 10px;
+            transition: transform 0.1s;
+        }
+
+        .add-btn:active {
+            transform: scale(0.9);
+        }
+
+        /* --- CARRITO (TAB 2) --- */
+        .cart-item {
+            background: var(--bg-card);
+            padding: 10px 12px;
+            margin-bottom: 1px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .cart-item:first-child {
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+        }
+
+        .cart-item:last-child {
+            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: 12px;
+        }
+
+        .qty-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-body);
+            padding: 2px 6px;
+            /* Controles mas compactos */
+            border-radius: 6px;
+        }
+
+        .qty-btn {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            padding: 2px;
+        }
+
+        .qty-val {
+            font-weight: 600;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .delete-btn {
+            color: var(--danger-color);
+            padding: 8px;
+            margin-left: 8px;
+        }
+
+        .cart-summary {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 12px;
+            text-align: center;
+        }
+
+        .cart-summary h2 {
+            font-size: 1.1rem;
+            margin: 0;
+        }
+
+        .total-display {
+            font-size: 1.8rem;
+            /* Reducido de 2.5rem */
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 8px 0 16px 0;
+        }
+
+        .success-btn {
+            background: var(--success-color);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 12px;
+            /* Boton mas delgado */
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 2px 10px rgba(16, 185, 129, 0.2);
+        }
+
+        .success-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* --- BOTTOM NAV --- */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: var(--nav-height);
+            background: rgba(30, 41, 59, 0.95);
+            /* Slate 800 blur */
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 1000;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            /* Texto nav mas pequeño */
+            gap: 2px;
+            padding: 4px;
+            width: 100%;
+            height: 100%;
+            transition: color 0.2s;
+            position: relative;
+        }
+
+        .nav-item i {
+            font-size: 1.1rem;
+            /* Iconos nav mas pequeños */
+            margin-bottom: 1px;
+        }
+
+        .nav-item.active {
+            color: var(--accent-color);
+        }
+
+        .nav-item.active i {
+            transform: translateY(-2px);
+            transition: transform 0.2s;
+        }
+
+        .badge {
+            position: absolute;
+            top: 4px;
+            right: calc(50% - 12px);
+            background: var(--danger-color);
+            color: white;
+            font-size: 0.6rem;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            border: 2px solid var(--bg-card);
+        }
+
+        /* --- PIVOT INDICATOR --- */
+        .pivot-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: linear-gradient(135deg, rgba(148, 163, 184, 0.22), rgba(71, 85, 105, 0.35));
+            border: 1px solid rgba(203, 213, 225, 0.45);
+            color: #f1f5f9;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+            vertical-align: middle;
+        }
+
+        .pivot-indicator svg {
+            flex-shrink: 0;
+        }
+
+        /* --- UTILITIES --- */
+        .hidden {
+            display: none !important;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px 20px;
+            color: var(--text-secondary);
+            opacity: 0.7;
+        }
+
+        .empty-state i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: var(--accent-color);
+        }
+
+        /* Toasts */
+        .toast {
+            position: fixed;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(30, 41, 59, 0.95);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            z-index: 2000;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            width: max-content;
+        }
+
+        /* Modal Mobile */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            width: 100%;
+            max-height: 80vh;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-header {
+            padding: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-body {
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .btn-action {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-input);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+    </style>
+    <style id="taller-javier-theme">
+        :root {
+            --bg-dark: #0b1120;
+            --bg-card: #162032;
+            --bg-elevated: #1e293b;
+            --border-color: #2c3e55;
+            --accent-blue: #3b82f6;
+            --accent-orange: #f97316;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+        body {
+            background: #0b1120 !important;
+            color: #f1f5f9 !important;
+        }
+        header, .header, .top-bar, .navbar {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%) !important;
+            border-bottom: 2px solid #f97316 !important;
+            color: #f1f5f9 !important;
+        }
+        .card, .panel, .section, .box, .container > div, .modal-content, .stat-card, .summary-card, .product-item, .cart-item, .history-card {
+            background-color: #162032 !important;
+            color: #f1f5f9 !important;
+            border-color: #2c3e55 !important;
+        }
+        table th {
+            background-color: #1e293b !important;
+            color: #f1f5f9 !important;
+            border-color: #334155 !important;
+        }
+        table td {
+            background-color: #162032 !important;
+            color: #f1f5f9 !important;
+            border-color: #2c3e55 !important;
+        }
+        input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+            background-color: #0f172a !important;
+            color: #f1f5f9 !important;
+            border-color: #334155 !important;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: #3b82f6 !important;
+            outline: none !important;
+        }
+        .btn-primary, button.primary, .nav-btn.active, .tab-btn.active {
+            background-color: #3b82f6 !important;
+            border-color: #3b82f6 !important;
+            color: #ffffff !important;
+        }
+        .btn-warning, .accent-orange {
+            background-color: #f97316 !important;
+            border-color: #f97316 !important;
+            color: #ffffff !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="header-logo">
+            <i class="fas fa-wrench"></i>
+            <span>Taller Javier</span>
+        </div>
+        <select id="user-selector" class="user-selector" onchange="App.setUsuario(this.value)">
+            <option value="" disabled selected>👤 Usuario</option>
+            <option value="Ventas">Ventas</option>
+            <option value="Vendedor 1">Vendedor 1</option>
+            <option value="Vendedor 2">Vendedor 2</option>
+        </select>
+    </header>
+
+    <div class="main-container">
+
+        <!-- VISTA: VENTA -->
+        <div id="view-venta" class="view-section active">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label># Equipo</label>
+                    <input type="tel" id="input-equipo" placeholder="1234" maxlength="4" oninput="App.saveTempData()">
+                </div>
+                <div class="form-group">
+                    <label>Grupo</label>
+                    <input type="text" id="input-grupo" placeholder="Opcional" oninput="App.saveTempData()">
+                </div>
+            </div>
+
+            <div class="search-container">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" id="input-busqueda" class="search-input" placeholder="Buscar Repuesto..."
+                    autocomplete="off">
+                <i class="fas fa-times search-clear-icon" id="btn-clear-search" onclick="App.clearSearch()"></i>
+            </div>
+
+            <div id="search-results" class="results-list">
+                <!-- Se llena dinámicamente -->
+                <div class="empty-state">
+                    <i class="fas fa-search"></i>
+                    <p>Busca un producto para agregarlo</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISTA: CARRITO -->
+        <div id="view-carrito" class="view-section">
+            <h2 style="margin: 0 0 15px 0; font-size: 1.5rem;">Pedido Actual</h2>
+
+            <div id="cart-items-container">
+                <!-- Items del carrito -->
+            </div>
+
+            <div class="cart-summary">
+                <p style="color: var(--text-secondary); margin: 0;">Total Estimado</p>
+                <div class="total-display" id="cart-total">$0.00</div>
+                <button class="success-btn" onclick="App.enviarPedido()">
+                    <i class="fas fa-paper-plane"></i>
+                    ENVIAR PEDIDO
+                </button>
+                <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 10px;">
+                    * Se enviará a caja central para impresión.
+                </p>
+            </div>
+        </div>
+
+        <!-- VISTA: HISTORIAL (Últimos envios locales) -->
+        <!-- VISTA: HISTORIAL (Últimos envios locales) -->
+        <div id="view-historial" class="view-section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2 style="margin: 0; font-size: 1.5rem;">Mis Envíos</h2>
+                <button onclick="App.openSearchModal()"
+                    style="background: none; border: none; color: white; font-size: 1.4rem; padding: 5px;">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <div id="local-history-list" class="results-list">
+                <!-- Historial local -->
+            </div>
+        </div>
+
+        <!-- MODAL HISTORIAL EQUIPO -->
+        <div id="modal-historial-equipo" class="modal-overlay hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="historial-equipo-titulo" style="margin:0; font-size: 1.1rem">Historial de Equipo</h3>
+                    <button onclick="document.getElementById('modal-historial-equipo').classList.add('hidden')"
+                        style="background:none; border:none; color:white; font-size:1.4rem; padding:5px">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <div style="padding: 15px 15px 5px 15px; display: flex; gap: 10px;">
+                    <input type="tel" id="mobile-search-equipo" placeholder="Equipo # (ej: 25)"
+                        style="flex:1; padding:12px; border-radius:8px; border:1px solid #444; background:var(--bg-input); color:white; font-size:1rem;">
+                    <button onclick="App.buscarEquipoDesdeModal()"
+                        style="padding:0 20px; border-radius:8px; background:var(--accent-color); border:none; color:white; font-size:1.2rem;">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+
+                <div id="historial-equipo-content" class="modal-body" style="padding-top:10px"></div>
+            </div>
+        </div>
+
+        <!-- MODAL NÚMERO (CANTIDAD/PRECIO) -->
+        <div id="modal-cantidad" class="modal-overlay hidden" style="align-items: flex-start; padding-top: 15vh;">
+            <div class="modal-content" style="max-width: 300px; padding: 20px; align-items: center;">
+                <h3 id="modal-cantidad-titulo" style="margin: 0 0 15px 0; font-size: 1.1rem; text-align: center; color: var(--text-primary);">Cantidad</h3>
+                <div style="display: flex; align-items: center; width: 100%; background: var(--bg-body); border: 2px solid var(--accent-color); border-radius: 10px; padding: 0 10px; margin-bottom: 20px;">
+                    <span id="modal-cantidad-prefijo" style="color: var(--text-secondary); font-size: 1.2rem; font-weight: bold;"></span>
+                    <input type="number" id="input-cantidad-modal" step="any"
+                        style="flex: 1; border: none; text-align: center; font-size: 1.5rem; padding: 12px 10px; background: transparent; color: white; outline: none; -moz-appearance: textfield; appearance: textfield;">
+                </div>
+                <div style="display: flex; gap: 10px; width: 100%;">
+                    <button id="btn-cancel-cantidad" class="btn-action" style="background: var(--bg-body); margin-bottom: 0;">Cancelar</button>
+                    <button id="btn-confirm-cantidad" class="success-btn" style="margin-bottom: 0;">Aceptar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL CONFIRMACIÓN -->
+        <div id="modal-confirmacion" class="modal-overlay hidden" style="align-items: flex-start; padding-top: 20vh;">
+            <div class="modal-content" style="max-width: 320px; padding: 25px 20px; align-items: center; text-align: center;">
+                <div style="width: 50px; height: 50px; border-radius: 50%; background: rgba(59, 130, 246, 0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 15px;">
+                    <i class="fas fa-question-circle" style="font-size: 2rem; color: var(--accent-color);"></i>
+                </div>
+                <h3 style="margin: 0 0 10px 0; font-size: 1.2rem; color: var(--text-primary);">Confirmación</h3>
+                <p id="modal-confirmacion-msg" style="margin: 0 0 20px 0; color: var(--text-secondary); font-size: 0.95rem; line-height: 1.4;"></p>
+                <div style="display: flex; gap: 10px; width: 100%;">
+                    <button id="btn-cancel-confirm" class="btn-action" style="background: var(--bg-body); margin-bottom: 0; flex: 1;">Cancelar</button>
+                    <button id="btn-accept-confirm" class="success-btn" style="margin-bottom: 0; flex: 1;">Aceptar</button>
+                </div>
+            </div>
+        </div>
+
+
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="App.switchTab('venta')">
+            <i class="fas fa-plus-circle"></i>
+            <span>Vender</span>
+        </div>
+        <div class="nav-item" onclick="App.switchTab('carrito')">
+            <i class="fas fa-shopping-cart"></i>
+            <span>Carrito</span>
+            <div id="cart-badge" class="badge quiet">0</div>
+        </div>
+        <div class="nav-item" onclick="App.switchTab('historial')">
+            <i class="fas fa-history"></i>
+            <span>Historial</span>
+        </div>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">
+        <i class="fas fa-check-circle" style="color: var(--success-color);"></i>
+        <span id="toast-msg">Acción completada</span>
+    </div>
+
+    <script>
+        // --- CONFIG FIREBASE ---
+        const firebaseConfig = {
+    apiKey: "AIzaSyDEh3tYLxn0QQUVAEk9t47MC4064-l9fPE",
+    authDomain: "tallerjavier-d5790.firebaseapp.com",
+    databaseURL: "https://tallerjavier-d5790-default-rtdb.firebaseio.com",
+    projectId: "tallerjavier-d5790",
+    storageBucket: "tallerjavier-d5790.firebasestorage.app",
+    messagingSenderId: "762901137469",
+    appId: "1:762901137469:web:2c53c54c28510dd09e8254"
+};
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // --- UTILS ---
+        const DateUtils = {
+            getCurrentDateStringElSalvador() {
+                const now = new Date();
+                const options = { timeZone: 'America/El_Salvador', year: 'numeric', month: '2-digit', day: '2-digit' };
+                const formatter = new Intl.DateTimeFormat('es-SV', options);
+                const parts = formatter.formatToParts(now);
+                const year = parts.find(p => p.type === 'year').value;
+                const month = parts.find(p => p.type === 'month').value;
+                const day = parts.find(p => p.type === 'day').value;
+                return `${year}-${month}-${day}`;
+            },
+            getCurrentTimestampElSalvador() {
+                return firebase.firestore.FieldValue.serverTimestamp();
+            }
+        };
+
+        // --- PIVOT HELPER ---
+        const PivotUtils = {
+            CODES: ['AB171021', '24171129', '36AB400A', '36244016', '24171198'],
+
+            isPivot(itemOrCode) {
+                if (!itemOrCode) return false;
+
+                // Si es texto (código)
+                if (typeof itemOrCode === 'string') {
+                    const clean = itemOrCode.trim().toUpperCase().replace(/[-\s]/g, '');
+                    return this.CODES.some(c => clean === c || clean.includes(c));
+                }
+
+                // Si es un producto o ítem
+                const cod = String(itemOrCode.codigo || '').trim().toUpperCase().replace(/[-\s]/g, '');
+                const id = String(itemOrCode.id || '').trim().toUpperCase().replace(/[-\s]/g, '');
+                const desc = String(itemOrCode.descripcion || '').trim().toUpperCase();
+
+                // 1. Coincide exactamente por campo código o ID
+                if (this.CODES.some(c => cod === c || id === c || cod.includes(c))) return true;
+
+                // 2. Si el código está escrito dentro del nombre/descripción (ej: "PIVOT 24171129")
+                if (this.CODES.some(c => desc.replace(/[-\s]/g, '').includes(c))) return true;
+
+                // 3. Si la descripción dice PIVOT y NO es mano de obra (no dice poner, cambiar, reparar, servicio, m.o.)
+                const esManoDeObra = /poner|cambi|instal|repar|m\.o|mano\s+de\s+obra|servicio/i.test(desc);
+                if (/pivot/i.test(desc) && !esManoDeObra) return true;
+
+                return false;
+            },
+
+            hasPivot(products) {
+                if (!products || !Array.isArray(products)) return false;
+                return products.some(p => this.isPivot(p));
+            },
+
+            getIconSvg(width = 14, height = 20) {
+                return `<svg viewBox="0 0 24 32" width="${width}" height="${height}" style="vertical-align: middle; display: inline-block; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5)); flex-shrink: 0;" aria-label="PIVOT">
+                    <!-- Cabeza Superior -->
+                    <rect x="3" y="1" width="18" height="6" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="0.8"/>
+                    <!-- Ranura Superior -->
+                    <rect x="4.5" y="7" width="15" height="2.5" fill="#0f172a"/>
+                    <!-- Cuerpo Cilíndrico Central -->
+                    <rect x="4" y="9.5" width="16" height="11" fill="#e2e8f0" stroke="#475569" stroke-width="0.8"/>
+                    <!-- Ranura Inferior -->
+                    <rect x="4.5" y="20.5" width="15" height="2.5" fill="#0f172a"/>
+                    <!-- Base Inferior -->
+                    <rect x="3" y="23" width="18" height="6.5" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="0.8"/>
+                    <!-- Reflejo Metálico -->
+                    <line x1="7.5" y1="2" x2="7.5" y2="28" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>`;
+            },
+
+            getBadgeHtml() {
+                return `<span class="pivot-indicator" title="Contiene PIVOT">${this.getIconSvg(13, 18)} PIVOT</span>`;
+            }
+        };
+
+        const ConcurrencyManager = {
+            operationLock: false,
+            async withLock(operationFn, operationName = "Operación") {
+                let attempts = 0;
+                while (this.operationLock && attempts < 20) {
+                    await new Promise(r => setTimeout(r, 100));
+                    attempts++;
+                }
+                if (this.operationLock) throw new Error(`Sistema ocupado (${operationName}). Intente de nuevo.`);
+
+                try {
+                    this.operationLock = true;
+                    return await operationFn();
+                } finally {
+                    this.operationLock = false;
+                }
+            }
+        };
+
+        // --- SALES SERVICE ---
+        const SalesService = {
+            async generateInvoiceNumber() {
+                const date = DateUtils.getCurrentDateStringElSalvador();
+                const counterRef = db.collection("COUNTERS").doc("sales");
+
+                return await db.runTransaction(async (transaction) => {
+                    const doc = await transaction.get(counterRef);
+                    let currentCount = 0;
+                    if (doc.exists) {
+                        currentCount = doc.data()[date] || 0;
+                    }
+                    const newCount = currentCount + 1;
+                    transaction.set(counterRef, { [date]: newCount, lastUpdate: new Date() }, { merge: true });
+
+                    // Formato Ventas.html: YYMMDDXXXX (Ej: 2602080004)
+                    // Ventas Movil agrega sufijo: YYMMDDXXXX-M
+                    const datePart = date.replace(/-/g, '').substring(2); // Quitar 20 de 2026 -> 26
+                    const countPart = String(newCount).padStart(4, '0');
+                    return `${datePart}${countPart}`;
+                });
+            },
+
+            async procesarVentaPendiente(data) {
+                return await ConcurrencyManager.withLock(async () => {
+                    let invoiceNumber = await this.generateInvoiceNumber();
+
+                    // AGREGAR INICIAL DEL USUARIO (SOLICITUD)
+                    if (data.usuario) {
+                        const initial = data.usuario.charAt(0).toUpperCase();
+                        invoiceNumber = `${invoiceNumber}-${initial}`;
+                    }
+
+
+                    const saleData = {
+                        ...data,
+                        invoiceNumber: invoiceNumber,
+                        paymentType: 'pendiente',
+                        status: 'pendiente',
+                        saldoPendiente: data.total,
+                        abonos: [],
+                        timestamp: DateUtils.getCurrentTimestampElSalvador(),
+                        date: DateUtils.getCurrentDateStringElSalvador(),
+                        fechaCreacion: DateUtils.getCurrentTimestampElSalvador(),
+                        origen: 'movil',
+                        printed: false
+                    };
+
+                    await db.collection("VENTAS").add(saleData);
+                    return invoiceNumber;
+                }, "Procesar Venta");
+            },
+
+            async updateSale(saleId, newData) {
+                return await ConcurrencyManager.withLock(async () => {
+                    // CORRECCIÓN: Al editar, NO modificar la fecha de creación ('date' ni 'timestamp')
+                    // para evitar que la venta se mueva al día de hoy duplicando reportes.
+                    const updateData = {
+                        products: newData.products,
+                        total: newData.total,
+                        saldoPendiente: newData.total, // Se asume reinicio de saldo al editar monto total
+                        equipoNumber: newData.equipoNumber,
+                        clientName: newData.clientName,
+                        fechaActualizacion: DateUtils.getCurrentTimestampElSalvador(),
+                        printed: false // Reactivar aviso de impresión al editar desde móvil
+                    };
+
+                    await db.collection("VENTAS").doc(saleId).update(updateData);
+                }, "Actualizar Venta");
+            },
+
+            async getPersonalHistory(usuario) {
+                // CORRECCIÓN: Solo mostrar ventas del día actual del usuario.
+                // Traemos las últimas 100 ventas globales y filtramos en memoria
+                // por usuario Y por fecha de hoy.
+                const today = DateUtils.getCurrentDateStringElSalvador();
+                const snapshot = await db.collection("VENTAS")
+                    .orderBy("timestamp", "desc")
+                    .limit(100)
+                    .get();
+
+                const allSales = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                // Filtrar solo las del usuario actual Y del día de hoy
+                return allSales.filter(s => s.usuario === usuario && s.date === today);
+            },
+        };
+
+        // --- CONNECTION MANAGER ---
+        const ConnectionManager = {
+            isOnline: navigator.onLine,
+
+            init() {
+                window.addEventListener('online', () => this.handleConnectionChange(true));
+                window.addEventListener('offline', () => this.handleConnectionChange(false));
+                this.handleConnectionChange(this.isOnline);
+            },
+
+            handleConnectionChange(status) {
+                this.isOnline = status;
+                const toast = document.getElementById('toast');
+                if (!status) {
+                    App.showToast("🔴 Sin conexión - Modo Offline", "error");
+                    document.body.style.borderTop = "4px solid var(--danger-color)";
+                } else {
+                    App.showToast("🟢 Conexión Restaurada", "success");
+                    document.body.style.borderTop = "none";
+                    // Recargar datos al volver
+                    if (App.state.usuario) RealTimeHistoryManager.init(App.state.usuario);
+                }
+            }
+        };
+
+        // --- REAL TIME HISTORY MANAGER ---
+        const RealTimeHistoryManager = {
+            unsubscribe: null,
+
+            init(usuario) {
+                if (this.unsubscribe) this.unsubscribe();
+
+                // Escuchar ventas del usuario, ordenadas por timestamp
+                // Nota: Requiere índice compuesto en Firestore si se usa where + orderBy
+                // Para evitar errores en móvil sin índices, traemos las últimas del día.
+                const today = DateUtils.getCurrentDateStringElSalvador();
+
+                this.unsubscribe = db.collection("VENTAS")
+                    .where("date", "==", today)
+                    .where("usuario", "==", usuario)
+                    .orderBy("timestamp", "desc")
+                    .onSnapshot(snapshot => {
+                        const sales = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                        App.updateHistoryUI(sales);
+                    }, error => {
+                        console.error("Error historial RT:", error);
+                        // Fallback a carga manual si falla por índices
+                        App.renderHistorialLegacy();
+                    });
+            },
+
+            stop() {
+                if (this.unsubscribe) this.unsubscribe();
+                this.unsubscribe = null;
+            }
+        };
+
+        // --- APP LOGIC ---
+        const App = {
+            state: {
+                usuario: localStorage.getItem('tw_usuario') || '',
+                carrito: JSON.parse(localStorage.getItem('tw_carrito') || '[]'),
+                inventarioCache: [],
+                tempEquipo: localStorage.getItem('tw_temp_equipo') || '',
+                tempGrupo: localStorage.getItem('tw_temp_grupo') || '',
+                editingSaleId: localStorage.getItem('tw_editing_sale_id') || null // ID si estamos editando
+            },
+
+            async pedirNumero(titulo, tipo = 'cantidad') {
+                return new Promise((resolve) => {
+                    const modal = document.getElementById('modal-cantidad');
+                    const input = document.getElementById('input-cantidad-modal');
+                    const tituloEl = document.getElementById('modal-cantidad-titulo');
+                    const prefijoEl = document.getElementById('modal-cantidad-prefijo');
+
+                    tituloEl.innerText = titulo;
+                    if (tipo === 'precio') {
+                        prefijoEl.innerText = '$';
+                        input.value = "0";
+                    } else {
+                        prefijoEl.innerText = 'x';
+                        input.value = "1";
+                    }
+
+                    modal.classList.remove('hidden');
+
+                    setTimeout(() => {
+                        input.focus();
+                        input.select();
+                    }, 100);
+
+                    const btnConfirm = document.getElementById('btn-confirm-cantidad');
+                    const btnCancel = document.getElementById('btn-cancel-cantidad');
+
+                    const handleConfirm = () => {
+                        const val = parseFloat(input.value);
+                        cerrarYResolver(isNaN(val) || val < 0 ? null : val);
+                    };
+
+                    const handleCancel = () => cerrarYResolver(null);
+
+                    const handleEnter = (e) => {
+                        if (e.key === 'Enter') handleConfirm();
+                    };
+
+                    btnConfirm.onclick = handleConfirm;
+                    btnCancel.onclick = handleCancel;
+                    input.onkeydown = handleEnter;
+
+                    const cerrarYResolver = (resultado) => {
+                        modal.classList.add('hidden');
+                        btnConfirm.onclick = null;
+                        btnCancel.onclick = null;
+                        input.onkeydown = null;
+                        resolve(resultado);
+                    };
+                });
+            },
+
+            async pedirConfirmacion(mensaje) {
+                return new Promise((resolve) => {
+                    const modal = document.getElementById('modal-confirmacion');
+                    const msgEl = document.getElementById('modal-confirmacion-msg');
+                    const btnConfirm = document.getElementById('btn-accept-confirm');
+                    const btnCancel = document.getElementById('btn-cancel-confirm');
+
+                    msgEl.innerText = mensaje;
+                    modal.classList.remove('hidden');
+
+                    const cerrarYResolver = (resultado) => {
+                        modal.classList.add('hidden');
+                        btnConfirm.onclick = null;
+                        btnCancel.onclick = null;
+                        resolve(resultado);
+                    };
+
+                    btnConfirm.onclick = () => cerrarYResolver(true);
+                    btnCancel.onclick = () => cerrarYResolver(false);
+                });
+            },
+
+            init() {
+                // DETECTAR USUARIO DESDE URL (PARA QR)
+                const urlParams = new URLSearchParams(window.location.search);
+                const userFromUrl = urlParams.get('user');
+
+                if (userFromUrl) {
+                    const decodedUser = decodeURIComponent(userFromUrl);
+                    this.state.usuario = decodedUser;
+                    localStorage.setItem('tw_usuario', decodedUser);
+                    console.log("Usuario detectado desde URL:", decodedUser);
+                    setTimeout(() => this.showToast(`Bienvenido ${decodedUser} 👋`), 500);
+                }
+
+                // Sincronizar selector
+                const userSelector = document.getElementById('user-selector');
+                if (this.state.usuario) {
+                    userSelector.value = this.state.usuario;
+                    RealTimeHistoryManager.init(this.state.usuario);
+                }
+
+                document.getElementById('input-equipo').value = this.state.tempEquipo;
+                document.getElementById('input-grupo').value = this.state.tempGrupo;
+
+                this.updateBadge();
+                this.loadInventario();
+                ConnectionManager.init();
+
+                document.getElementById('input-busqueda').addEventListener('input', (e) => this.handleSearch(e.target.value));
+
+                this.renderCarrito();
+                // this.renderHistorial(); // Ya no es necesario, lo maneja RealTimeHistoryManager
+            },
+
+            setUsuario(val) {
+                this.state.usuario = val;
+                localStorage.setItem('tw_usuario', val);
+                RealTimeHistoryManager.init(val);
+            },
+
+            saveTempData() {
+                this.state.tempEquipo = document.getElementById('input-equipo').value;
+                this.state.tempGrupo = document.getElementById('input-grupo').value;
+                localStorage.setItem('tw_temp_equipo', this.state.tempEquipo);
+                localStorage.setItem('tw_temp_grupo', this.state.tempGrupo);
+            },
+
+            switchTab(tabName) {
+                document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+                document.getElementById('view-' + tabName).classList.add('active');
+
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+                const icons = { venta: 0, carrito: 1, historial: 2 };
+                document.querySelectorAll('.nav-item')[icons[tabName]].classList.add('active');
+
+                if (tabName === 'carrito') this.renderCarrito();
+                if (tabName === 'historial') {
+                    // Asegurar que el historial siempre tenga datos al entrar
+                    const histList = document.getElementById('local-history-list');
+                    if (!histList.innerHTML.trim() || histList.innerHTML.includes('empty-state')) {
+                        if (this.state.usuario) {
+                            RealTimeHistoryManager.init(this.state.usuario);
+                            // Respaldo por si el listener no funciona
+                            setTimeout(() => {
+                                if (!histList.innerHTML.trim() || histList.innerHTML.includes('No hay ventas') || histList.innerHTML.includes('empty-state')) {
+                                    this.renderHistorialLegacy();
+                                }
+                            }, 1500);
+                        }
+                    }
+                }
+            },
+
+            // --- DATA & INVENTARIO ---
+            async loadInventario() {
+                try {
+                    const [invSnap, provSnap, servSnap] = await Promise.all([
+                        db.collection('INVENTARIO').get(),
+                        db.collection('INVENTARIO_PROVICIONAL').get(),
+                        db.collection('SERVICIOS').get()
+                    ]);
+
+                    const productos = invSnap.docs.map(d => ({ id: d.id, ...d.data(), tipo: 'producto' }));
+                    const provisionales = provSnap.docs.map(d => ({ id: d.id, ...d.data(), tipo: 'provisional' }));
+                    const servicios = servSnap.docs.map(d => ({ id: d.id, ...d.data(), tipo: 'servicio' }));
+
+                    this.state.inventarioCache = [...productos, ...provisionales, ...servicios];
+                    console.log(`Cargados: ${productos.length} Prod, ${provisionales.length} Prov, ${servicios.length} Serv.`);
+                } catch (e) {
+                    console.error("Error cargando datos", e);
+                }
+            },
+
+            clearSearch() {
+                const input = document.getElementById('input-busqueda');
+                input.value = '';
+                input.focus();
+                this.handleSearch('');
+            },
+
+            async handleSearch(query) {
+                const clearBtn = document.getElementById('btn-clear-search');
+                if (clearBtn) clearBtn.style.display = query && query.length > 0 ? 'block' : 'none';
+
+                const container = document.getElementById('search-results');
+                if (!query || query.length < 2) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-search"></i><p>Escribe para buscar o agregar manual...</p>
+                        </div>`;
+                    return;
+                }
+
+                query = query.toLowerCase();
+                const results = this.state.inventarioCache.filter(item => {
+                    const desc = (item.descripcion || '').toLowerCase();
+                    const cod = (item.codigo || '').toLowerCase();
+                    return desc.includes(query) || cod.includes(query);
+                }).slice(0, 15);
+
+                let html = results.map(item => `
+                    <div class="product-card">
+                        <div class="prod-info">
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap">
+                                <h4 style="margin:0">${item.descripcion}</h4>
+                                ${PivotUtils.isPivot(item) ? PivotUtils.getBadgeHtml() : ''}
+                            </div>
+                            <p style="margin:3px 0 0 0">${item.codigo || 'Sin código'}</p>
+                            <div class="prod-price">$${(item.precio || 0).toFixed(2)}</div>
+                        </div>
+                        <button class="add-btn" onclick="App.addToCart('${item.id}')">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                `).join('');
+
+                // OPCION MANUAL SIEMPRE VISIBLE AL FINAL O SI NO HAY RESULTADOS
+                // Usamos el texto original de la busqueda para la descripcion
+                const rawQuery = document.getElementById('input-busqueda').value;
+
+                html += `
+                    <div class="product-card" style="border-style: dashed; border-color: var(--accent-color);">
+                        <div class="prod-info">
+                            <h4 style="color: var(--accent-color)">Agregar "${rawQuery}"</h4>
+                            <p>Producto no inventariado</p>
+                            <div class="prod-price">Manual</div>
+                        </div>
+                        <button class="add-btn" onclick="App.addManualItem('${rawQuery.replace(/'/g, "\\'")}')">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                `;
+
+                container.innerHTML = html;
+            },
+
+            async addManualItem(description) {
+                const cantidad = await this.pedirNumero(`Cantidad: ${description}`, 'cantidad');
+                if (cantidad === null || cantidad <= 0) {
+                    const searchInput = document.getElementById('input-busqueda');
+                    if (searchInput) searchInput.focus();
+                    return;
+                }
+
+                const price = await this.pedirNumero(`Precio: ${description}`, 'precio');
+                if (price === null) {
+                    const searchInput = document.getElementById('input-busqueda');
+                    if (searchInput) searchInput.focus();
+                    return; // Cancelado
+                }
+
+                const manualId = 'MANUAL-' + Date.now();
+                this.state.carrito.push({
+                    id: manualId,
+                    descripcion: description,
+                    precio: price,
+                    costo: 0,
+                    cantidad: cantidad,
+                    codigo: 'MANUAL'
+                });
+
+                this.saveCart();
+                this.showToast(`Agregado: ${cantidad}x ${description}`);
+                this.clearSearch();
+            },
+
+            // --- CARRITO ---
+            async addToCart(itemId) {
+                const item = this.state.inventarioCache.find(i => i.id === itemId);
+                if (!item) return;
+
+                const cantidad = await this.pedirNumero(`Añadir: ${item.descripcion}`, 'cantidad');
+                if (cantidad === null || cantidad <= 0) return;
+
+                const existing = this.state.carrito.find(p => p.id === itemId);
+                if (existing) {
+                    existing.cantidad += cantidad;
+                } else {
+                    this.state.carrito.push({
+                        id: item.id,
+                        descripcion: item.descripcion,
+                        precio: item.precio || 0,
+                        costo: item.costo !== undefined ? Number(item.costo) : 0,
+                        cantidad: cantidad,
+                        codigo: item.codigo || ''
+                    });
+                }
+                this.saveCart();
+                this.showToast(`Agregado: ${cantidad}x ${item.descripcion}`);
+                this.clearSearch();
+            },
+
+            removeFromCart(idx) {
+                this.state.carrito.splice(idx, 1);
+                this.saveCart();
+                this.renderCarrito();
+            },
+
+            changeQty(idx, delta) {
+                const item = this.state.carrito[idx];
+                const newQty = item.cantidad + delta;
+                if (newQty > 0) {
+                    item.cantidad = newQty;
+                } else {
+                    return this.removeFromCart(idx);
+                }
+                this.saveCart();
+                this.renderCarrito();
+            },
+
+            saveCart() {
+                localStorage.setItem('tw_carrito', JSON.stringify(this.state.carrito));
+                this.updateBadge();
+            },
+
+            updateBadge() {
+                const count = this.state.carrito.reduce((a, b) => a + b.cantidad, 0);
+                const badge = document.getElementById('cart-badge');
+                badge.innerText = count;
+                badge.style.display = count > 0 ? 'flex' : 'none';
+            },
+
+            renderCarrito() {
+                const container = document.getElementById('cart-items-container');
+
+                // MODO EDICION BAR
+                const summaryDiv = document.querySelector('.cart-summary h2') || document.querySelector('#view-carrito h2');
+                if (this.state.editingSaleId) {
+                    summaryDiv.innerHTML = `Editando <span style="font-size:0.8em; color:var(--accent-color)">#EDICIÓN</span> 
+                        <button onclick="App.cancelarEdicion()" style="background:var(--danger-color);border:none;color:white;padding:4px 8px;border-radius:6px;font-size:0.75rem;margin-left:10px;cursor:pointer"><i class="fas fa-times"></i> Cancelar</button>`;
+                    summaryDiv.style.color = 'var(--text-primary)';
+                } else {
+                    summaryDiv.innerHTML = 'Pedido Actual';
+                    summaryDiv.style.color = 'var(--text-primary)';
+                }
+
+                if (this.state.carrito.length === 0) {
+                    container.innerHTML = `<div class="empty-state"><i class="fas fa-shopping-cart"></i><p>Tu carrito está vacío</p></div>`;
+                    document.getElementById('cart-total').innerText = "$0.00";
+                    return;
+                }
+
+                let total = 0;
+                container.innerHTML = this.state.carrito.map((item, idx) => {
+                    total += item.precio * item.cantidad;
+                    const esPivot = PivotUtils.isPivot(item);
+                    return `
+                        <div class="cart-item">
+                            <div style="flex:1">
+                                <div style="font-weight:600; font-size:0.9rem; display:flex; align-items:center; gap:6px">
+                                    <span>${item.descripcion}</span>
+                                    ${esPivot ? PivotUtils.getIconSvg(13, 17) : ''}
+                                </div>
+                                <div style="color:var(--text-secondary); font-size:0.8rem">
+                                    $${item.precio.toFixed(2)} c/u ${item.codigo ? `<span style="opacity:0.6; font-size:0.75rem">(${item.codigo})</span>` : ''}
+                                </div>
+                            </div>
+                            <div class="qty-control">
+                                <i class="fas fa-minus-circle qty-btn" onclick="App.changeQty(${idx}, -1)"></i>
+                                <span class="qty-val">${item.cantidad}</span>
+                                <i class="fas fa-plus-circle qty-btn" onclick="App.changeQty(${idx}, 1)"></i>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                document.getElementById('cart-total').innerText = "$" + total.toFixed(2);
+            },
+
+            // --- PROCESAMIENTO ---
+            async enviarPedido() {
+                if (!this.state.usuario) {
+                    alert("Selecciona un usuario (Arriba a la derecha)");
+                    return;
+                }
+                if (this.state.carrito.length === 0) return;
+
+                const equipo = document.getElementById('input-equipo').value.trim();
+                if (!equipo) {
+                    alert("Ingresa número de Equipo");
+                    document.getElementById('input-equipo').focus();
+                    return;
+                }
+
+                const grupo = document.getElementById('input-grupo').value.trim();
+                const total = this.state.carrito.reduce((sum, i) => sum + (i.precio * i.cantidad), 0);
+
+                // PREGUNTA CLAVE
+                const action = this.state.editingSaleId ? "ACTUALIZAR" : "CREAR";
+                const confirmado = await this.pedirConfirmacion(`¿${action} venta para Equipo ${equipo}?\nTotal Estimado: $${total.toFixed(2)}`);
+                if (!confirmado) return;
+
+                const btn = document.querySelector('.success-btn');
+                const originalText = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Guardando...`;
+
+                try {
+                    const ventaData = {
+                        clientName: grupo || `Equipo ${equipo}`,
+                        equipoNumber: equipo,
+                        products: this.state.carrito.map(item => ({
+                            id: item.id,
+                            descripcion: item.descripcion,
+                            precio: Number(item.precio) || 0,
+                            costo: item.costo !== undefined ? Number(item.costo) : 0,
+                            cantidad: Number(item.cantidad) || 1,
+                            codigo: item.codigo || ''
+                        })),
+                        total: total,
+                        usuario: this.state.usuario
+                    };
+
+                    if (this.state.editingSaleId) {
+                        await SalesService.updateSale(this.state.editingSaleId, ventaData);
+                        this.showToast('Venta Actualizada ✅');
+                        this.state.editingSaleId = null;
+                        localStorage.removeItem('tw_editing_sale_id');
+                    } else {
+                        await SalesService.procesarVentaPendiente(ventaData);
+                        this.showToast('Venta Creada como PENDIENTE ✅');
+                    }
+
+                    // Limpiar
+                    this.state.carrito = [];
+                    this.saveCart();
+                    document.getElementById('input-equipo').value = '';
+                    document.getElementById('input-grupo').value = '';
+                    this.state.tempEquipo = '';
+                    this.state.tempGrupo = '';
+                    this.saveTempData();
+
+                    this.switchTab('historial'); // Ver lo creado
+                    this.updateBadge();
+
+                    // FORZAR recarga del historial para que la venta aparezca al instante
+                    RealTimeHistoryManager.init(this.state.usuario);
+                    // Respaldo: si el listener RT falla, cargar manualmente después de un momento
+                    setTimeout(() => {
+                        const histList = document.getElementById('local-history-list');
+                        if (!histList.innerHTML || histList.innerHTML.includes('No hay ventas')) {
+                            this.renderHistorialLegacy();
+                        }
+                    }, 2000);
+
+                } catch (e) {
+                    alert("Error: " + e.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            },
+
+            // --- HISTORIAL & EDICION ---
+            // --- HISTORIAL & EDICION ---
+            updateHistoryUI(sales) {
+                const container = document.getElementById('local-history-list');
+
+                if (sales.length === 0) {
+                    container.innerHTML = `<div class="empty-state"><p>No hay ventas tuyas hoy</p></div>`;
+                    return;
+                }
+
+                container.innerHTML = sales.map(s => {
+                    const date = new Date(s.timestamp.seconds * 1000);
+                    const dateStr = date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    const tienePivot = PivotUtils.hasPivot(s.products);
+
+                    return `
+                    <div class="product-card" style="margin-bottom:8px; flex-direction:column; align-items:flex-start">
+                             <div style="display:flex; justify-content:space-between; width:100%; align-items:center">
+                                <div class="prod-info" style="flex:1">
+                                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap">
+                                        <h4 style="color:var(--text-primary); margin:0; font-size:1rem">${s.equipoNumber} - ${s.clientName}</h4>
+                                        ${tienePivot ? PivotUtils.getBadgeHtml() : ''}
+                                    </div>
+                                    <p style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:2px">${dateStr}</p>
+                                    <p style="font-size:0.85rem; color:var(--accent-color); font-weight:bold">#${s.invoiceNumber}</p>
+                                </div>
+                                <div class="prod-price" style="align-self: flex-start; margin-top: 5px; font-size:1.1rem">$${s.total.toFixed(2)}</div>
+                            </div>
+                            
+                            <div style="width:100%; display:flex; gap:10px; margin-top:10px; border-top:1px solid #ffffff10; padding-top:8px">
+                                <div style="font-size:0.8rem; color:${s.status === 'pagado' ? 'var(--success-color)' : 'orange'}">
+                                    ${s.status.toUpperCase()}
+                                </div>
+                                <button onclick="App.cargarParaEditar('${s.id}')" style="margin-left:auto; background:none; border:none; color:var(--accent-color); cursor:pointer">
+                                    <i class="fas fa-edit"></i> EDITAR
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            // Fallback para cuando falla el listener (ej: falta de índices)
+            async renderHistorialLegacy() {
+                const container = document.getElementById('local-history-list');
+                container.innerHTML = `<div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Cargando modo simple...</p></div>`;
+                try {
+                    const sales = await SalesService.getPersonalHistory(this.state.usuario);
+                    this.updateHistoryUI(sales);
+                } catch (e) {
+                    container.innerHTML = `<div class="empty-state"><p>Error cargando historial</p></div>`;
+                }
+            },
+
+            // --- HISTORIAL EQUIPO MOBILE ---
+            openSearchModal() {
+                const modal = document.getElementById('modal-historial-equipo');
+                const content = document.getElementById('historial-equipo-content');
+                const title = document.getElementById('historial-equipo-titulo');
+
+                title.innerText = '';
+                content.innerHTML = '<div class="empty-state"><i class="fas fa-search"></i><p>Introduce un número</p></div>';
+
+                const input = document.getElementById('mobile-search-equipo');
+                input.value = '';
+
+                modal.classList.remove('hidden');
+                setTimeout(() => input.focus(), 300);
+            },
+
+            async buscarEquipoDesdeModal() {
+                const input = document.getElementById('mobile-search-equipo');
+                const equipo = input.value.trim();
+
+                if (!equipo) {
+                    input.focus();
+                    return;
+                }
+
+                input.blur(); // Ocultar teclado
+                document.getElementById('historial-equipo-titulo').innerText = equipo;
+
+                this.loadAndShowTeamHistory(equipo);
+            },
+
+            async loadAndShowTeamHistory(equipo) {
+                const content = document.getElementById('historial-equipo-content');
+                content.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Buscando...</p></div>';
+
+                try {
+                    const snapshot = await db.collection("VENTAS")
+                        .where("equipoNumber", "==", equipo)
+                        .get();
+
+                    let ventas = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+                    // Ordenar por fecha desc
+                    ventas.sort((a, b) => {
+                        const dateA = a.timestamp?.toDate ? a.timestamp.toDate() : (new Date(a.timestamp) || new Date(0));
+                        const dateB = b.timestamp?.toDate ? b.timestamp.toDate() : (new Date(b.timestamp) || new Date(0));
+                        return dateB - dateA;
+                    });
+
+                    this.renderHistorialEquipo(ventas, equipo);
+                } catch (e) {
+                    content.innerHTML = `<div class="empty-state"><p>Error: ${e.message}</p></div>`;
+                }
+            },
+
+
+            renderHistorialEquipo(historial, equipo) {
+                const content = document.getElementById('historial-equipo-content');
+
+                if (historial.length === 0) {
+                    content.innerHTML = `<div class="empty-state"><p>No hay registros para Equipo ${equipo}</p></div>`;
+                    return;
+                }
+
+                content.innerHTML = historial.map(venta => {
+                    const fecha = venta.timestamp ? new Date(venta.timestamp.seconds * 1000).toLocaleDateString() : 'N/A';
+
+                    // Análisis de Contenido para Color
+                    let tieneCaja = false;
+                    let tieneAceite = false;
+                    let tienePivot = PivotUtils.hasPivot(venta.products);
+
+                    if (venta.products) {
+                        const matchStr = venta.products.map(p => p.descripcion).join(' ').toLowerCase();
+                        if (matchStr.includes('caja') || matchStr.includes('transmision')) tieneCaja = true;
+                        if (matchStr.includes('aceite') || matchStr.includes('motor')) tieneAceite = true;
+                    }
+
+                    let cardClass = "";
+                    let icon = "fa-wrench";
+                    let statusColor = "var(--text-secondary)";
+
+                    if (tieneCaja) { // Prioridad Roja
+                        cardClass = "border-left: 4px solid var(--danger-color); background: rgba(239, 68, 68, 0.1);";
+                        icon = "fa-cogs";
+                        statusColor = "var(--danger-color)";
+                    } else if (tieneAceite) {
+                        cardClass = "border-left: 4px solid var(--success-color); background: rgba(16, 185, 129, 0.1);";
+                        icon = "fa-oil-can";
+                        statusColor = "var(--success-color)";
+                    }
+
+                    const detailId = `mobile-detail-${venta.id}`;
+
+                    let prodsHtml = (venta.products || []).map(p => {
+                        const esPiv = PivotUtils.isPivot(p);
+                        return `<div style="font-size:0.85rem; padding:2px 0; color:#ddd; display:flex; align-items:center; gap:6px">
+                            <span>• ${p.cantidad} ${p.descripcion}</span>
+                            ${esPiv ? PivotUtils.getIconSvg(12, 16) : ''}
+                        </div>`;
+                    }).join('');
+
+                    const fechaStr = venta.timestamp ? new Date(venta.timestamp.seconds * 1000).toLocaleString([], { year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'N/A';
+
+                    return `
+                        <div onclick="document.getElementById('${detailId}').classList.toggle('hidden')" 
+                             style="background: var(--bg-input); padding: 12px; margin-bottom: 8px; border-radius: 8px; ${cardClass}">
+                            
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start">
+                                <div style="display:flex; align-items:flex-start; gap:12px; flex:1">
+                                    <i class="fas ${icon}" style="color:${statusColor}; font-size:1.1rem; margin-top:3px"></i>
+                                    <div>
+                                        <div style="font-weight:bold; font-size:1rem; color:var(--text-primary); margin-bottom:2px; display:flex; align-items:center; gap:6px; flex-wrap:wrap">
+                                           <span>${venta.equipoNumber} - ${venta.clientName || 'Sin Nombre'}</span>
+                                           ${tienePivot ? PivotUtils.getBadgeHtml() : ''}
+                                        </div>
+                                        <div style="font-size:0.85rem; color:${statusColor}; margin-bottom:2px">
+                                            ${fechaStr}
+                                        </div>
+                                        <div style="font-size:0.8rem; color:var(--text-secondary); opacity:0.7">
+                                            #${venta.invoiceNumber}
+                                        </div>
+                                    </div>
+                                </div>
+                                <i class="fas fa-chevron-down" style="color:var(--text-secondary); opacity:0.5; margin-top:5px"></i>
+                            </div>
+
+                            <div id="${detailId}" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1)">
+                                ${prodsHtml}
+                                <div style="text-align:right; margin-top:5px; font-weight:bold; font-size:1.1rem; color:var(--accent-color)">$${(venta.total || 0).toFixed(2)}</div>
+                            </div>
+                        </div>
+                     `;
+                }).join('');
+            },
+
+            cargarParaEditar(saleId) {
+                // Confirmar si hay algo en carrito
+                if (this.state.carrito.length > 0 && !this.state.editingSaleId) {
+                    if (!confirm("Tienes productos en el carrito actual. ¿Descartarlos para editar esta venta?")) return;
+                }
+
+                this.showToast("Cargando venta...");
+
+                db.collection("VENTAS").doc(saleId).get().then(doc => {
+                    if (!doc.exists) return;
+                    const data = doc.data();
+
+                    this.state.editingSaleId = saleId;
+                    localStorage.setItem('tw_editing_sale_id', saleId);
+                    this.state.carrito = data.products || [];
+                    this.state.tempEquipo = data.equipoNumber;
+
+                    // Asignar datos a UI
+                    document.getElementById('input-equipo').value = data.equipoNumber;
+                    // Intentar extraer grupo si es formato "Equipo X" -> cliente = grupo
+                    if (data.clientName && !data.clientName.includes("Equipo " + data.equipoNumber)) {
+                        document.getElementById('input-grupo').value = data.clientName;
+                        this.state.tempGrupo = data.clientName;
+                    } else {
+                        document.getElementById('input-grupo').value = '';
+                        this.state.tempGrupo = '';
+                    }
+
+                    this.saveCart();
+                    this.saveTempData();
+                    this.switchTab('carrito');
+                    this.showToast("Modo Edición Activado ✏️");
+                });
+            },
+
+            async cancelarEdicion() {
+                const confirmado = await this.pedirConfirmacion("¿Deseas cancelar la edición y vaciar el carrito actual?");
+                if (!confirmado) return;
+                
+                this.state.editingSaleId = null;
+                localStorage.removeItem('tw_editing_sale_id');
+                this.state.carrito = [];
+                this.saveCart();
+                this.state.tempEquipo = '';
+                this.state.tempGrupo = '';
+                this.saveTempData();
+                document.getElementById('input-equipo').value = '';
+                document.getElementById('input-grupo').value = '';
+                this.switchTab('historial');
+                this.showToast("Edición Cancelada");
+            },
+
+            showToast(msg, type = 'info') {
+                const toast = document.getElementById('toast');
+                const icon = toast.querySelector('i');
+                const text = document.getElementById('toast-msg');
+
+                text.innerText = msg;
+                if (type === 'error') {
+                    icon.className = 'fas fa-exclamation-circle';
+                    icon.style.color = 'var(--danger-color)';
+                } else if (type === 'success') {
+                    icon.className = 'fas fa-check-circle';
+                    icon.style.color = 'var(--success-color)';
+                } else {
+                    icon.className = 'fas fa-info-circle';
+                    icon.style.color = 'var(--accent-color)';
+                }
+
+                toast.classList.add('visible');
+                setTimeout(() => toast.classList.remove('visible'), 3000);
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => App.init());
+
+    </script>
+</body>
+
+</html>
