@@ -60,7 +60,6 @@
 
                 if (page === 'ventas.html') {
                     const hideSelectors = [
-                        '#backup-btn',
                         '.retiro-btn',
                         'button[onclick*="analisis_financiero.html"]',
                         'button[onclick*="servicios_editor.html"]'

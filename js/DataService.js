@@ -971,35 +971,6 @@ const DataService = {
         return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     },
 
-    async exportBackup() {
-        try {
-            const ventas = await this.loadSales(10000); // Limit high enough to get all
-            const retiros = await this.loadRetiros(10000);
-            const grupos = Array.from(GrupoManager.grupos.entries());
-
-            const backupData = {
-                version: '1.0',
-                timestamp: new Date().toISOString(),
-                ventas: ventas,
-                retiros: retiros,
-                grupos: grupos
-            };
-
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData));
-            const downloadAnchorNode = document.createElement('a');
-            downloadAnchorNode.setAttribute("href", dataStr);
-            downloadAnchorNode.setAttribute("download", "taller_javier_backup_" + DateUtils.getCurrentDateStringElSalvador() + ".json");
-            document.body.appendChild(downloadAnchorNode); // required for firefox
-            downloadAnchorNode.click();
-            downloadAnchorNode.remove();
-
-            return true;
-        } catch (error) {
-            console.error("Error exportando backup:", error);
-            throw error;
-        }
-    },
-
     async checkConnection() {
         try {
             await AppState.db.collection("COUNTERS").doc("sales").get({ source: 'server' });

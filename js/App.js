@@ -493,12 +493,6 @@ const App = {
             if (GrupoManager.unsubscribe) GrupoManager.unsubscribe();
         });
 
-        document.getElementById('backup-btn').addEventListener('click', async () => {
-            try { UIService.showLoading(true); await DataService.exportBackup(); UIService.showStatus("Copia de seguridad descargada correctamente", "success"); }
-            catch (error) { UIService.showStatus("Error al crear copia de seguridad: " + error.message, "error"); }
-            finally { UIService.showLoading(false); }
-        });
-
         document.getElementById('abonar-grupo-btn').addEventListener('click', () => GrupoManager.showGroupPaymentModalSelector());
     }
 };
