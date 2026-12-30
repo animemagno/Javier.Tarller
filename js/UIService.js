@@ -506,11 +506,20 @@ const UIService = {
             tabId = activeBtn ? activeBtn.getAttribute('data-tab') : 'carrito';
         }
 
+        const isAdmin = !window.AuthUser || window.AuthUser.role === 'admin';
+
+        if (!isAdmin && tabId !== 'carrito') {
+            totalAmount.style.display = 'none';
+            return;
+        }
+
+        totalAmount.style.display = '';
+
         if (tabId === 'historial') {
             const cajaFinal = (typeof HistorialService !== 'undefined' && HistorialService.getCajaFinalActual)
                 ? HistorialService.getCajaFinalActual()
                 : 0;
-            totalAmount.textContent = `CAJA FINAL (EFECTIVO): $${cajaFinal.toFixed(2)}`;
+            totalAmount.textContent = `TOTAL: $${cajaFinal.toFixed(2)}`;
             totalAmount.style.background = 'rgba(16, 185, 129, 0.16)';
             totalAmount.style.color = '#34d399';
             totalAmount.style.borderColor = 'rgba(16, 185, 129, 0.45)';
