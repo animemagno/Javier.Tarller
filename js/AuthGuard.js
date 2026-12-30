@@ -99,36 +99,112 @@
 
         renderUserBadge(nombre, role) {
             if (document.getElementById('auth-user-badge')) return;
+
+            if (!document.getElementById('auth-user-badge-css')) {
+                const st = document.createElement('style');
+                st.id = 'auth-user-badge-css';
+                st.textContent = `
+                    .auth-user-menu {
+                        position: relative;
+                        display: inline-flex;
+                        align-items: center;
+                        z-index: 9500;
+                    }
+                    .auth-user-menu.floating-top {
+                        position: fixed;
+                        top: 14px;
+                        right: 18px;
+                    }
+                    .auth-user-trigger {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 6px;
+                        background: rgba(15, 23, 42, 0.85);
+                        border: 1px solid #334155;
+                        color: #f1f5f9;
+                        padding: 6px 13px;
+                        border-radius: 999px;
+                        font-size: 0.84rem;
+                        font-weight: 700;
+                        cursor: pointer;
+                        transition: border-color 0.2s, background 0.2s;
+                        white-space: nowrap;
+                    }
+                    .auth-user-menu:hover .auth-user-trigger,
+                    .auth-user-menu.open .auth-user-trigger {
+                        border-color: #f97316;
+                        background: #1e293b;
+                    }
+                    .auth-user-dropdown {
+                        display: none;
+                        position: absolute;
+                        top: 100%;
+                        right: 0;
+                        padding-top: 6px;
+                        min-width: 160px;
+                    }
+                    .auth-user-menu:hover .auth-user-dropdown,
+                    .auth-user-menu.open .auth-user-dropdown {
+                        display: block;
+                    }
+                    .auth-logout-option {
+                        width: 100%;
+                        background: #162032;
+                        border: 1px solid #334155;
+                        border-top: 2px solid #ef4444;
+                        color: #fca5a5;
+                        padding: 10px 14px;
+                        border-radius: 8px;
+                        font-size: 0.82rem;
+                        font-weight: 700;
+                        cursor: pointer;
+                        text-align: center;
+                        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+                        letter-spacing: 0.3px;
+                    }
+                    .auth-logout-option:hover {
+                        background: #ef4444;
+                        color: #ffffff;
+                    }
+                `;
+                document.head.appendChild(st);
+            }
+
             const badge = document.createElement('div');
             badge.id = 'auth-user-badge';
-            badge.style.cssText = [
-                'position: fixed',
-                'bottom: 14px',
-                'right: 14px',
-                'z-index: 9500',
-                'display: flex',
-                'align-items: center',
-                'gap: 10px',
-                'background: rgba(15, 23, 42, 0.92)',
-                'backdrop-filter: blur(8px)',
-                'border: 1px solid #334155',
-                'color: #f1f5f9',
-                'padding: 7px 12px',
-                'border-radius: 999px',
-                'font-size: 0.82rem',
-                'box-shadow: 0 8px 24px rgba(0,0,0,0.45)'
-            ].join(';');
-
-            const rolLabel = role === 'admin' ? 'Admin' : 'Vendedor';
-            const rolColor = role === 'admin' ? '#fb923c' : '#60a5fa';
-
+            badge.className = 'auth-user-menu';
             badge.innerHTML = `
-                <span style="font-weight: 700;">👤 ${nombre}</span>
-                <span style="background: rgba(255,255,255,0.08); color: ${rolColor}; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 0.72rem;">${rolLabel}</span>
-                <button id="auth-logout-btn" title="Cerrar sesión" style="background: #ef4444; color: #fff; border: none; border-radius: 999px; padding: 4px 10px; font-size: 0.75rem; font-weight: 700; cursor: pointer;">Salir</button>
+                <button type="button" class="auth-user-trigger" title="Opciones de usuario">
+                    <span>👤 ${nombre}</span>
+                </button>
+                <div class="auth-user-dropdown">
+                    <button type="button" id="auth-logout-btn" class="auth-logout-option">CERRAR SESIÓN</button>
+                </div>
             `;
-            document.body.appendChild(badge);
-            document.getElementById('auth-logout-btn').addEventListener('click', () => AuthGuard.logout());
+
+            // Ubicar en el encabezado si existe, o arriba a la derecha si la página no tiene header
+            const ventasActions = document.querySelector('header div[style*="justify-content: flex-end"]');
+            const invActions = document.querySelector('header .user-info');
+            const genericHeader = document.querySelector('header, .header, .top-bar, .navbar');
+
+            if (ventasActions) {
+                ventasActions.appendChild(badge);
+            } else if (invActions) {
+                invActions.appendChild(badge);
+            } else if (genericHeader) {
+                genericHeader.appendChild(badge);
+            } else {
+                badge.classList.add('floating-top');
+                document.body.appendChild(badge);
+            }
+
+            // Soporte táctil/clic además de hover
+            badge.querySelector('.auth-user-trigger').addEventListener('click', (e) => {
+                e.stopPropagation();
+                badge.classList.toggle('open');
+            });
+            document.addEventListener('click', () => badge.classList.remove('open'));
+            badge.querySelector('#auth-logout-btn').addEventListener('click', () => AuthGuard.logout());
         }
     };
 
