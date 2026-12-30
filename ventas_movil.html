@@ -924,7 +924,11 @@
                         date: DateUtils.getCurrentDateStringElSalvador(),
                         fechaCreacion: DateUtils.getCurrentTimestampElSalvador(),
                         origen: 'movil',
-                        printed: false
+                        printed: false,
+                        creadoPorUid: (window.AuthUser && window.AuthUser.uid) || '',
+                        creadoPorNombre: (window.AuthUser && window.AuthUser.nombre) || data.vendedor || '',
+                        creadoPorEmail: (window.AuthUser && window.AuthUser.email) || '',
+                        creadoPorRol: (window.AuthUser && window.AuthUser.role) || ''
                     };
 
                     await db.collection("VENTAS").add(saleData);

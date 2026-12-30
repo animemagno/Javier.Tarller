@@ -195,8 +195,9 @@
                         <td><span class="pill ${actClass}">${actText}</span></td>
                         <td>
                             ${!isMe ? `
-                                <button class="btn-sm" style="background:#3b82f6;" onclick="toggleRole('${doc.id}', '${u.rol}')">Cambiar Rol</button>
-                                <button class="btn-sm" style="background:${u.activo !== false ? '#ef4444' : '#10b981'};" onclick="toggleActive('${doc.id}', ${u.activo !== false})">${u.activo !== false ? 'Desactivar' : 'Activar'}</button>
+                                <button class="btn-sm" style="background:#3b82f6;" onclick="editUser('${doc.id}', '${(u.nombre || '').replace(/'/g, "\\'")}', '${u.rol}')">Editar</button>
+                                <button class="btn-sm" style="background:${u.activo !== false ? '#f59e0b' : '#10b981'};" onclick="toggleActive('${doc.id}', ${u.activo !== false})">${u.activo !== false ? 'Desactivar' : 'Activar'}</button>
+                                <button class="btn-sm" style="background:#ef4444;" onclick="deleteUser('${doc.id}', '${(u.nombre || '').replace(/'/g, "\\'")}')">Borrar</button>
                             ` : '<small style="color:#94a3b8;">Sesión actual</small>'}
                         </td>
                     `;
@@ -207,9 +208,25 @@
             }
         }
 
-        async function toggleRole(uid, currentRole) {
-            const nextRole = currentRole === 'admin' ? 'vendedor' : 'admin';
-            await db.collection('USUARIOS').doc(uid).update({ rol: nextRole });
+        async function editUser(uid, currentName, currentRole) {
+            const newName = prompt('Nuevo nombre del usuario:', currentName);
+            if (newName === null) return;
+            const trimmed = newName.trim();
+            if (!trimmed) {
+                alert('El nombre no puede quedar vacío.');
+                return;
+            }
+            const isAdmin = confirm(`¿Asignar rol de Administrador a "${trimmed}"?\n\nAceptar = Administrador\nCancelar = Vendedor`);
+            await db.collection('USUARIOS').doc(uid).update({
+                nombre: trimmed,
+                rol: isAdmin ? 'admin' : 'vendedor'
+            });
+            loadUsers();
+        }
+
+        async function deleteUser(uid, nombre) {
+            if (!confirm(`¿Seguro que deseas BORRAR al usuario "${nombre}"?\n\nSe eliminará de la lista de usuarios autorizados.`)) return;
+            await db.collection('USUARIOS').doc(uid).delete();
             loadUsers();
         }
 

@@ -46,6 +46,13 @@
                     }
                 }
 
+                if (window.AuthUser) {
+                    saleData.creadoPorUid = window.AuthUser.uid || '';
+                    saleData.creadoPorNombre = window.AuthUser.nombre || '';
+                    saleData.creadoPorEmail = window.AuthUser.email || '';
+                    saleData.creadoPorRol = window.AuthUser.role || '';
+                }
+
                 const docRef = await ErrorHandler.withRetry(
                     () => AppState.db.collection("VENTAS").add(saleData),
                     3,
@@ -153,6 +160,9 @@
     },
 
     async deleteSale(saleId) {
+        if (window.AuthUser && window.AuthUser.role !== 'admin') {
+            throw new Error("Permiso denegado: solo el Administrador puede borrar facturas.");
+        }
         return await ConcurrencyManager.withLock(async () => {
             if (AppState.firebaseInitialized) {
                 await ErrorHandler.withRetry(
@@ -353,6 +363,9 @@
     },
 
     async deleteAbono(abonoId, invoiceId) {
+        if (window.AuthUser && window.AuthUser.role !== 'admin') {
+            throw new Error("Permiso denegado: solo el Administrador puede borrar abonos.");
+        }
         return await ConcurrencyManager.withLock(async () => {
             if (AppState.firebaseInitialized) {
                 // 1. Obtener el ingreso (abono) para saber el monto

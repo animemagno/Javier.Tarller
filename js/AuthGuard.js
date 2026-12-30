@@ -33,9 +33,27 @@
 
         applyRoleUI(role, nombre) {
             const page = getCurrentPage();
+            document.body.classList.add('role-' + role);
 
             if (role !== 'admin') {
-                // Ocultar elementos exclusivos de Administrador
+                // Ocultar elementos exclusivos de Administrador y botones de borrado
+                if (!document.getElementById('role-vendedor-css')) {
+                    const st = document.createElement('style');
+                    st.id = 'role-vendedor-css';
+                    st.textContent = `
+                        [data-admin-only="true"],
+                        button[onclick*="deleteSale"],
+                        button[onclick*="eliminarGrupo"],
+                        button[onclick*="deleteAbono"],
+                        button[onclick*="eliminarVenta"],
+                        .delete-sale-btn,
+                        .btn-delete-sale {
+                            display: none !important;
+                        }
+                    `;
+                    document.head.appendChild(st);
+                }
+
                 document.querySelectorAll('[data-admin-only="true"]').forEach(el => {
                     el.style.display = 'none';
                 });
@@ -146,18 +164,26 @@
                 if (doc.exists) {
                     profile = doc.data();
                 } else {
-                    // Primer administrador creado directo en Firebase Console
-                    const emailLower = (user.email || '').toLowerCase();
-                    const username = emailLower.split('@')[0] || 'admin';
-                    profile = {
-                        nombre: user.displayName || username.charAt(0).toUpperCase() + username.slice(1),
-                        username: username,
-                        email: emailLower,
-                        rol: 'admin',
-                        activo: true,
-                        creadoEn: firebase.firestore.FieldValue.serverTimestamp()
-                    };
-                    await db.collection('USUARIOS').doc(user.uid).set(profile);
+                    const anyUserSnap = await db.collection('USUARIOS').limit(1).get();
+                    if (anyUserSnap.empty) {
+                        // Primer administrador creado directo en Firebase Console
+                        const emailLower = (user.email || '').toLowerCase();
+                        const username = emailLower.split('@')[0] || 'admin';
+                        profile = {
+                            nombre: user.displayName || username.charAt(0).toUpperCase() + username.slice(1),
+                            username: username,
+                            email: emailLower,
+                            rol: 'admin',
+                            activo: true,
+                            creadoEn: firebase.firestore.FieldValue.serverTimestamp()
+                        };
+                        await db.collection('USUARIOS').doc(user.uid).set(profile);
+                    } else {
+                        // Usuario borrado de la lista autorizada
+                        await auth.signOut();
+                        window.location.replace('login.html?inactivo=1');
+                        return;
+                    }
                 }
             } catch (err) {
                 console.error('Error cargando perfil de usuario:', err);

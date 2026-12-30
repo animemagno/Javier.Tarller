@@ -355,6 +355,10 @@
     },
 
     async eliminarGrupo(grupoId) {
+        if (window.AuthUser && window.AuthUser.role !== 'admin') {
+            UIService.showStatus("Permiso denegado: solo el Administrador puede borrar grupos.", "error");
+            return;
+        }
         try {
             if (!AppState.firebaseInitialized) {
                 throw new Error("No hay conexión a la base de datos");
