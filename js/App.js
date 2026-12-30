@@ -1,14 +1,34 @@
 const App = {
+    setStartupProgress(percent, text) {
+        const bar = document.getElementById('startup-loader-bar');
+        const label = document.getElementById('startup-loader-text');
+        if (bar) bar.style.width = `${percent}%`;
+        if (label && text) label.textContent = text;
+    },
+
+    hideStartupLoader() {
+        const loader = document.getElementById('startup-loader');
+        if (!loader) return;
+        loader.style.opacity = '0';
+        setTimeout(() => {
+            loader.style.display = 'none';
+        }, 250);
+    },
+
     async init() {
         try {
+            this.setStartupProgress(15, "Conectando con la base de datos...");
             await this.initializeFirebase();
             this.setupUI();
             await this.loadInitialData();
             this.setupEventListeners();
             ConnectionManager.initialize();
-            UIService.showStatus("Sistema optimizado inicializado correctamente", "success");
+            this.setStartupProgress(100, "¡Todo listo!");
+            setTimeout(() => this.hideStartupLoader(), 200);
         } catch (error) {
             console.error("Error en inicialización:", error);
+            this.setStartupProgress(100, "Error al iniciar: " + error.message);
+            setTimeout(() => this.hideStartupLoader(), 1200);
             UIService.showStatus("Error al inicializar: " + error.message, "error");
         }
     },
@@ -82,10 +102,14 @@ const App = {
                 const newBtn = bulkAbonoBtn.cloneNode(true);
                 bulkAbonoBtn.parentNode.replaceChild(newBtn, bulkAbonoBtn);
             }
+            this.setStartupProgress(35, "Cargando catálogo de productos...");
             await ProductCache.initialize();
+            this.setStartupProgress(55, "Cargando contador de ventas...");
             AppState.saleCounter = await DataService.getSaleCounter();
+            this.setStartupProgress(75, "Cargando historial del día...");
             await SalesService.loadHistorial();
             RealTimeHistoryManager.init();
+            this.setStartupProgress(90, "Cargando grupos y saldos...");
             await GrupoManager.initialize();
         } catch (error) {
             console.error("Error cargando datos iniciales:", error);

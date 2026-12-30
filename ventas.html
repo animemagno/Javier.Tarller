@@ -14,6 +14,15 @@
 </head>
 
 <body>
+    <div id="startup-loader" style="position: fixed; inset: 0; z-index: 9800; background: #0b1120; display: flex; align-items: center; justify-content: center; padding: 20px; transition: opacity 0.25s ease;">
+        <div style="width: 100%; max-width: 420px; background: #162032; border: 1px solid #2c3e55; border-top: 4px solid #f97316; border-radius: 14px; padding: 28px 24px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.6);">
+            <h2 style="margin: 0 0 6px 0; color: #f1f5f9; font-size: 1.4rem;">Taller <span style="color: #f97316;">Javier</span></h2>
+            <div id="startup-loader-text" style="color: #94a3b8; font-size: 0.92rem; margin-bottom: 16px;">Iniciando sistema...</div>
+            <div style="width: 100%; height: 12px; background: #0f172a; border: 1px solid #334155; border-radius: 999px; overflow: hidden;">
+                <div id="startup-loader-bar" style="width: 10%; height: 100%; background: linear-gradient(90deg, #3b82f6, #f97316); border-radius: 999px; transition: width 0.3s ease;"></div>
+            </div>
+        </div>
+    </div>
     <div class="status" id="status-message"></div>
     <div class="connection-status" id="connection-status"></div>
     <div class="loading-overlay" id="loading-overlay">
