@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 
 <head>
@@ -174,6 +174,11 @@
             }
         }
     </style>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="js/Config.js"></script>
+    <script src="js/AuthGuard.js"></script>
 </head>
 
 <body>
@@ -211,6 +216,11 @@
                 <div class="card-icon">🏍️</div>
                 <h3 class="card-title">Ingresos</h3>
                 <p class="card-description">Control de ingresos de mototaxis y clientes.</p>
+            </a>
+            <a href="usuarios.html" class="card" data-admin-only="true" style="border-top: 4px solid #f97316;">
+                <div class="card-icon">👥</div>
+                <h3 class="card-title">Usuarios</h3>
+                <p class="card-description">Administra accesos, roles y contraseñas del equipo.</p>
             </a>
         </div>
     </div>

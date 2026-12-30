@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Usuarios - Taller Javier</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="js/Config.js"></script>
+    <script src="js/AuthGuard.js"></script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            margin: 0;
+            background: #0b1120;
+            color: #f1f5f9;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container { max-width: 960px; margin: 0 auto; }
+        header {
+            background: linear-gradient(135deg, #0f172a, #1e3a5f);
+            border-bottom: 2px solid #f97316;
+            border-radius: 12px;
+            padding: 16px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        header h1 { margin: 0; font-size: 1.4rem; }
+        .btn-back {
+            background: #3b82f6;
+            color: #fff;
+            text-decoration: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+        .card {
+            background: #162032;
+            border: 1px solid #2c3e55;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .card h2 { margin: 0 0 14px 0; font-size: 1.15rem; color: #fb923c; }
+        .form-group { margin-bottom: 12px; }
+        label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 5px; font-weight: 600; }
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: #f1f5f9;
+            font-size: 0.95rem;
+        }
+        .btn-primary {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 8px;
+            background: #f97316;
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 10px 12px; border-bottom: 1px solid #2c3e55; text-align: left; }
+        th { background: #1e293b; color: #cbd5e1; font-weight: 700; }
+        .pill {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .pill-admin { background: rgba(249, 115, 22, 0.2); color: #fb923c; }
+        .pill-vendedor { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+        .pill-activo { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+        .pill-inactivo { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        .btn-sm {
+            padding: 5px 9px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            color: #fff;
+            margin-right: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>👥 Gestión de Usuarios - Taller Javier</h1>
+            <a href="index.html" class="btn-back">← Volver al Menú</a>
+        </header>
+
+        <div class="grid">
+            <div class="card">
+                <h2>Crear Nuevo Usuario</h2>
+                <form id="create-user-form">
+                    <div class="form-group">
+                        <label for="new-nombre">Nombre Completo</label>
+                        <input type="text" id="new-nombre" placeholder="Ej: Carlos López" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="new-user">Usuario o Correo</label>
+                        <input type="text" id="new-user" placeholder="Ej: carlos o carlos@gmail.com" required>
+                        <small style="color:#94a3b8; font-size:0.78rem;">Si pones solo usuario, se guardará como usuario@tallerjavier.com</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="new-pass">Contraseña (mín. 6 caracteres)</label>
+                        <input type="password" id="new-pass" minlength="6" placeholder="••••••••" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="new-rol">Rol / Permisos</label>
+                        <select id="new-rol">
+                            <option value="vendedor">Vendedor (Solo Ventas y Móvil)</option>
+                            <option value="admin">Administrador (Acceso Total)</option>
+                        </select>
+                    </div>
+                    <button type="submit" id="btn-create" class="btn-primary">CREAR USUARIO</button>
+                </form>
+                <div id="form-msg" style="margin-top: 12px; font-size: 0.9rem;"></div>
+            </div>
+
+            <div class="card">
+                <h2>Usuarios Registrados</h2>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Usuario / Correo</th>
+                                <th>Rol</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-tbody">
+                            <tr><td colspan="5" style="color:#94a3b8;">Cargando usuarios...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const db = firebase.firestore();
+
+        function normalizeEmail(input) {
+            const clean = input.trim().toLowerCase().replace(/\s+/g, '');
+            return clean.includes('@') ? clean : `${clean}@tallerjavier.com`;
+        }
+
+        async function loadUsers() {
+            const tbody = document.getElementById('users-tbody');
+            try {
+                const snap = await db.collection('USUARIOS').orderBy('nombre').get();
+                if (snap.empty) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="color:#94a3b8;">No hay usuarios registrados.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = '';
+                snap.forEach(doc => {
+                    const u = doc.data();
+                    const isMe = window.AuthUser && window.AuthUser.uid === doc.id;
+                    const rolClass = u.rol === 'admin' ? 'pill-admin' : 'pill-vendedor';
+                    const rolText = u.rol === 'admin' ? 'Admin' : 'Vendedor';
+                    const actClass = u.activo !== false ? 'pill-activo' : 'pill-inactivo';
+                    const actText = u.activo !== false ? 'Activo' : 'Inactivo';
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${u.nombre || '-'}</strong>${isMe ? ' <small style="color:#fb923c;">(Tú)</small>' : ''}</td>
+                        <td>${u.username || u.email || '-'}<br><small style="color:#94a3b8;">${u.email || ''}</small></td>
+                        <td><span class="pill ${rolClass}">${rolText}</span></td>
+                        <td><span class="pill ${actClass}">${actText}</span></td>
+                        <td>
+                            ${!isMe ? `
+                                <button class="btn-sm" style="background:#3b82f6;" onclick="toggleRole('${doc.id}', '${u.rol}')">Cambiar Rol</button>
+                                <button class="btn-sm" style="background:${u.activo !== false ? '#ef4444' : '#10b981'};" onclick="toggleActive('${doc.id}', ${u.activo !== false})">${u.activo !== false ? 'Desactivar' : 'Activar'}</button>
+                            ` : '<small style="color:#94a3b8;">Sesión actual</small>'}
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="5" style="color:#f87171;">Error: ${err.message}</td></tr>`;
+            }
+        }
+
+        async function toggleRole(uid, currentRole) {
+            const nextRole = currentRole === 'admin' ? 'vendedor' : 'admin';
+            await db.collection('USUARIOS').doc(uid).update({ rol: nextRole });
+            loadUsers();
+        }
+
+        async function toggleActive(uid, isActive) {
+            await db.collection('USUARIOS').doc(uid).update({ activo: !isActive });
+            loadUsers();
+        }
+
+        document.getElementById('create-user-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nombre = document.getElementById('new-nombre').value.trim();
+            const rawUser = document.getElementById('new-user').value.trim();
+            const password = document.getElementById('new-pass').value;
+            const rol = document.getElementById('new-rol').value;
+            const msgEl = document.getElementById('form-msg');
+            const btn = document.getElementById('btn-create');
+
+            btn.disabled = true;
+            msgEl.style.color = '#94a3b8';
+            msgEl.textContent = 'Creando usuario...';
+
+            try {
+                const email = normalizeEmail(rawUser);
+                const username = email.split('@')[0];
+
+                // Instancia secundaria para no cerrar la sesión del Administrador
+                let secondaryApp = firebase.apps.find(a => a.name === 'UserCreator');
+                if (!secondaryApp) {
+                    secondaryApp = firebase.initializeApp(CONFIG.firebase, 'UserCreator');
+                }
+                const cred = await secondaryApp.auth().createUserWithEmailAndPassword(email, password);
+                await secondaryApp.auth().signOut();
+
+                await db.collection('USUARIOS').doc(cred.user.uid).set({
+                    nombre,
+                    username,
+                    email,
+                    rol,
+                    activo: true,
+                    creadoEn: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                msgEl.style.color = '#34d399';
+                msgEl.textContent = `✅ Usuario "${nombre}" (${username}) creado correctamente.`;
+                document.getElementById('create-user-form').reset();
+                loadUsers();
+            } catch (err) {
+                console.error(err);
+                msgEl.style.color = '#f87171';
+                msgEl.textContent = '❌ Error: ' + (err.message || err.code);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        firebase.auth().onAuthStateChanged(user => {
+            if (user) loadUsers();
+        });
+    </script>
+</body>
+</html>
