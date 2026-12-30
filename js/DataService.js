@@ -1,4 +1,4 @@
-﻿const DataService = {
+const DataService = {
     async searchProducts(query) {
         if (!AppState.firebaseInitialized) {
             return [{

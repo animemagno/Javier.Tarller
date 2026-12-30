@@ -2115,3 +2115,18 @@ input:focus, select:focus, textarea:focus {
     color: #fb923c !important;
     border-top: 2px solid #3b82f6 !important;
 }
+/* === HISTORIAL TAB CONTRAST OVERRIDES === */
+#tab-historial table td,
+#tab-historial table td strong,
+#tab-historial table td a {
+    color: #f1f5f9 !important;
+}
+#tab-historial table td a {
+    color: #60a5fa !important;
+}
+#search-historial-btn,
+#tab-historial button[id*="search"] {
+    background-color: #3b82f6 !important;
+    color: #ffffff !important;
+    border-color: #3b82f6 !important;
+}

@@ -1,4 +1,4 @@
-﻿window.GrupoManager = {
+window.GrupoManager = {
     grupos: new Map(),
     equiposPendientes: new Map(),
     currentEditingGroup: null,

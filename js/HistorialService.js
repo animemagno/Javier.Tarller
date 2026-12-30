@@ -127,7 +127,7 @@
 
             if (movimiento.tipo === 'retiro') {
                 historialHTML.push(`
-                    <tr style="background-color: #fff5f5;">
+                    <tr style="background-color: rgba(239, 68, 68, 0.14);">
                         <td><strong>RET-${this._escape(movimiento.id.substring(0, 6))}</strong></td>
                         <td>
                             <div class="cliente-equipo">-</div>
@@ -162,7 +162,7 @@
                 `);
             } else if (movimiento.tipo === 'ingreso') {
                 historialHTML.push(`
-                    <tr style="background-color: #f0fff4;">
+                    <tr style="background-color: rgba(16, 185, 129, 0.14);">
                         <td><strong>ING-${this._escape(movimiento.id.substring(0, 6))}</strong></td>
                         <td>
                             <div class="cliente-equipo">-</div>
@@ -197,13 +197,13 @@
                 `);
             } else if (movimiento.tipo === 'abono') {
                 historialHTML.push(`
-                    <tr style="background-color: #f0fff4;">
+                    <tr style="background-color: rgba(16, 185, 129, 0.14);">
                         <td><strong>ABO-${this._escape(movimiento.id.substring(0, 6))}</strong></td>
                         <td>
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <div class="cliente-equipo" style="margin-bottom: 0; font-size: 0.9em; min-width: 30px;">${this._escape(movimiento.equipoNumber) || '-'}</div>
                                 <div class="cliente-nombre" style="font-size: 0.85em; margin-bottom: 0;">
-                                    Abono <a href="#" onclick="event.preventDefault(); SalesService.viewInvoice('${this._escape(movimiento.invoiceId || movimiento.invoiceNumber)}');" style="color: #7f8c8d; text-decoration: underline;">
+                                    Abono <a href="#" onclick="event.preventDefault(); SalesService.viewInvoice('${this._escape(movimiento.invoiceId || movimiento.invoiceNumber)}');" style="color: #94a3b8; text-decoration: underline;">
                                         #${this._escape(movimiento.invoiceNumber)}
                                     </a>
                                 </div>
@@ -274,10 +274,10 @@
                 let aceiteStyle = '';
                 let aceiteIndicator = '';
                 if (tieneCaja) {
-                    aceiteStyle = 'border-left: 4px solid #e74c3c; background-color: #fff5f5;';
+                    aceiteStyle = 'border-left: 4px solid #e74c3c; background-color: rgba(239, 68, 68, 0.14);';
                     aceiteIndicator = '<span style="background:#e74c3c;color:white;font-size:0.6rem;padding:1px 5px;border-radius:8px;font-weight:600;margin-left:4px;">CAJA</span>';
                 } else if (tieneAceite) {
-                    aceiteStyle = 'border-left: 4px solid #27ae60; background-color: #f0fff4;';
+                    aceiteStyle = 'border-left: 4px solid #27ae60; background-color: rgba(16, 185, 129, 0.14);';
                     aceiteIndicator = '<span style="background:#27ae60;color:white;font-size:0.6rem;padding:1px 5px;border-radius:8px;font-weight:600;margin-left:4px;">ACEITE</span>';
                 }
 
@@ -342,13 +342,13 @@
                     let filasProductos = '';
                     venta.products.forEach((producto, pIdx) => {
                         filasProductos += `
-                            <tr style="background: ${pIdx % 2 === 0 ? '#fafbfc' : 'white'};">
-                                <td style="padding: 5px 8px; text-align: center; font-weight: 600; color: #2c3e50; border-bottom: 1px solid #f0f0f0;">${producto.cantidad}</td>
-                                <td style="padding: 5px 8px; color: #555; border-bottom: 1px solid #f0f0f0;">
+                            <tr style="background: ${pIdx % 2 === 0 ? '#1e293b' : '#162032'};">
+                                <td style="padding: 5px 8px; text-align: center; font-weight: 600; color: #f1f5f9; border-bottom: 1px solid #334155;">${producto.cantidad}</td>
+                                <td style="padding: 5px 8px; color: #e2e8f0; border-bottom: 1px solid #334155;">
                                     <i class="fas fa-wrench" style="color: #bdc3c7; font-size: 0.65rem; margin-right: 4px;"></i>${this._escape(producto.descripcion)}
                                 </td>
-                                <td style="padding: 5px 8px; text-align: right; color: #7f8c8d; border-bottom: 1px solid #f0f0f0;">$${(producto.precio || 0).toFixed(2)}</td>
-                                <td style="padding: 5px 8px; text-align: right; font-weight: 600; color: #2c3e50; border-bottom: 1px solid #f0f0f0;">$${((producto.precio || 0) * producto.cantidad).toFixed(2)}</td>
+                                <td style="padding: 5px 8px; text-align: right; color: #94a3b8; border-bottom: 1px solid #334155;">$${(producto.precio || 0).toFixed(2)}</td>
+                                <td style="padding: 5px 8px; text-align: right; font-weight: 600; color: #f1f5f9; border-bottom: 1px solid #334155;">$${((producto.precio || 0) * producto.cantidad).toFixed(2)}</td>
                             </tr>
                         `;
                     });
@@ -399,7 +399,7 @@
                 historialHTML.push(`
                     <tr class="${rowClass}" style="${aceiteStyle} cursor: pointer;" onclick="HistorialService.toggleInlineDetail('${this._escape(venta.id)}')">
                         <td>
-                            <span style="color: #2c3e50; font-weight: bold;">
+                            <span style="color: #f1f5f9; font-weight: bold;">
                                 #${this._escape(venta.invoiceNumber)}
                                 ${venta.printed === false ? ' <i class="fas fa-exclamation-circle" style="color:#e74c3c; font-size: 1.2em;" title="Nueva sin imprimir"></i>' : ''}
                             </span>
@@ -492,7 +492,7 @@
 
         // Renderizar productos en tabla compacta
         if (productsMap.size === 0) {
-            summaryContent.innerHTML = '<div style="color: #7f8c8d; font-style: italic;">No hubo ventas de productos este día.</div>';
+            summaryContent.innerHTML = '<div style="color: #94a3b8; font-style: italic;">No hubo ventas de productos este día.</div>';
         } else {
             // Ordenar por cantidad vendida
             const sortedProducts = Array.from(productsMap.entries()).sort((a, b) => b[1].cantidad - a[1].cantidad);
@@ -536,7 +536,7 @@
                         const [nombre, data] = sortedProducts[index];
                         html += `
                             <td style="padding: 5px 6px; border: 1px solid #ddd; text-align: center; font-weight: bold; color: #27ae60; background-color: #f9f9f9;">x${data.cantidad}</td>
-                            <td style="padding: 5px 6px; border: 1px solid #ddd; font-weight: 500; color: #2c3e50;">${this._escape(nombre)}</td>
+                            <td style="padding: 5px 6px; border: 1px solid #ddd; font-weight: 500; color: #f1f5f9;">${this._escape(nombre)}</td>
                             <td style="padding: 5px 6px; border: 1px solid #ddd; text-align: right; font-weight: bold; color: #2980b9;">$${data.total.toFixed(2)}</td>
                         `;
                     } else {
@@ -567,7 +567,7 @@
             <div style="color: #2980b9;">Abonos Recibidos: $${totalAbonos.toFixed(2)}</div>
             <div style="color: #16a085;">Ingresos: +$${totalIngresos.toFixed(2)}</div>
             <div style="color: #c0392b;">Retiros: -$${totalRetiros.toFixed(2)}</div>
-            <div style="color: #2c3e50; border-left: 2px solid #bdc3c7; padding-left: 15px;">Flujo Neto: $${saldoFinal.toFixed(2)}</div>
+            <div style="color: #f1f5f9; border-left: 2px solid #bdc3c7; padding-left: 15px;">Flujo Neto: $${saldoFinal.toFixed(2)}</div>
         `;
     },
 
@@ -607,8 +607,8 @@
         const totalCantidad = productos.reduce((sum, p) => sum + p.cantidad, 0);
 
         let html = `
-            <div style="background-color: #f8f9fa; padding: 15px; border-top: 2px solid #ddd; margin-top: 20px;">
-                <h4 style="margin-bottom: 10px; color: #2c3e50; text-align: center;">RESUMEN DE PRODUCTOS VENDIDOS</h4>
+            <div style="background-color: #1e293b; padding: 15px; border-top: 2px solid #ddd; margin-top: 20px;">
+                <h4 style="margin-bottom: 10px; color: #f1f5f9; text-align: center;">RESUMEN DE PRODUCTOS VENDIDOS</h4>
                 <table class="table table-sm table-bordered" style="width: 100%; font-size: 0.9em; background: white;">
                     <thead class="thead-light">
                         <tr>
@@ -701,13 +701,13 @@
 
             return `
                 <tr style="background: #ffffff; border-bottom: 1px solid #e2e8f0;">
-                    <td style="padding: 4px 10px; font-weight: 700; color: #2c3e50; font-size: 0.82rem;">#${this._escape(venta.invoiceNumber || venta.id)}</td>
+                    <td style="padding: 4px 10px; font-weight: 700; color: #f1f5f9; font-size: 0.82rem;">#${this._escape(venta.invoiceNumber || venta.id)}</td>
                     <td style="padding: 4px 10px; line-height: 1.1;">
                         <span style="font-weight: 600; color: #1e293b; font-size: 0.8rem;">Eq: ${this._escape(venta.equipoNumber || '-')}</span>
                         <span style="font-size: 0.72rem; color: #64748b; margin-left: 6px;">(${this._escape(venta.clientName || 'Cliente General')})</span>
                     </td>
                     <td style="padding: 4px 10px; text-align: center;">${estadoBadge}</td>
-                    <td style="padding: 4px 10px; text-align: right; font-weight: 700; color: #2c3e50; font-size: 0.88rem;">$${Number(venta.total || 0).toFixed(2)}</td>
+                    <td style="padding: 4px 10px; text-align: right; font-weight: 700; color: #f1f5f9; font-size: 0.88rem;">$${Number(venta.total || 0).toFixed(2)}</td>
                     <td style="padding: 4px 10px; text-align: right; font-weight: 700; color: ${!esPagada && saldo > 0 ? '#dc2626' : '#16a34a'}; font-size: 0.88rem;">$${saldo.toFixed(2)}</td>
                 </tr>
             `;
@@ -832,7 +832,7 @@
         const numVentas = ventas.length;
 
         const reportHTML = `
-            <div style="font-family: 'Segoe UI', system-ui, sans-serif; color: #2c3e50; padding: 5px;">
+            <div style="font-family: 'Segoe UI', system-ui, sans-serif; color: #f1f5f9; padding: 5px;">
                 <!-- Header Violeta Premium -->
                 <div style="background: linear-gradient(135deg, #8e44ad 0%, #9b59b6 100%); padding: 12px 20px; border-radius: 12px; text-align: center; color: white; margin-bottom: 15px; box-shadow: 0 4px 15px rgba(142, 68, 173, 0.2);">
                     <h2 style="margin: 0; font-size: 1.3rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;"><i class="fas fa-chart-bar" style="margin-right: 8px;"></i>Reporte de Movimientos</h2>
@@ -1081,18 +1081,18 @@
                 <title>Reporte de Ventas y Movimientos - Taller Javier</title>
                 <style>
                     @page { size: letter; margin: 10mm; }
-                    body { font-family: 'Arial', sans-serif; margin: 10px; font-size: 11px; color: #2c3e50; }
-                    h2 { text-align: center; margin: 0 0 4px 0; color: #2c3e50; }
-                    h3 { text-align: center; margin: 0 0 8px 0; color: #7f8c8d; font-size: 13px; }
+                    body { font-family: 'Arial', sans-serif; margin: 10px; font-size: 11px; color: #f1f5f9; }
+                    h2 { text-align: center; margin: 0 0 4px 0; color: #f1f5f9; }
+                    h3 { text-align: center; margin: 0 0 8px 0; color: #94a3b8; font-size: 13px; }
                     .date { text-align: center; color: #95a5a6; margin-bottom: 12px; font-size: 9px; }
                     .cards-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
                     .card { border: 1px solid #ddd; padding: 6px; text-align: center; border-radius: 4px; }
-                    .card-title { font-size: 8px; text-transform: uppercase; font-weight: bold; color: #7f8c8d; }
+                    .card-title { font-size: 8px; text-transform: uppercase; font-weight: bold; color: #94a3b8; }
                     .card-val { font-size: 13px; font-weight: bold; margin-top: 2px; }
-                    .card-sub { font-size: 7.5px; color: #7f8c8d; margin-top: 2px; }
+                    .card-sub { font-size: 7.5px; color: #94a3b8; margin-top: 2px; }
                     table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
                     th { background-color: #f2f2f2; border: 1px solid #ddd; padding: 5px; font-weight: bold; text-align: left; font-size: 10px; }
-                    .sec-title { font-size: 11px; font-weight: bold; margin: 10px 0 4px 0; color: #2c3e50; border-bottom: 1px solid #ddd; padding-bottom: 2px; }
+                    .sec-title { font-size: 11px; font-weight: bold; margin: 10px 0 4px 0; color: #f1f5f9; border-bottom: 1px solid #ddd; padding-bottom: 2px; }
                 </style>
             </head>
             <body>
