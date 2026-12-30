@@ -21,6 +21,29 @@
         user: null,
         profile: null,
 
+        computeUniquePrefix(uid, nombre, usersList) {
+            const normalize = (s) => String(s || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toUpperCase()
+                .replace(/[^A-Z0-9]/g, '');
+
+            const myName = normalize(nombre) || 'U';
+            const others = (usersList || [])
+                .filter(u => u.uid !== uid)
+                .map(u => normalize(u.nombre || u.username || ''))
+                .filter(Boolean);
+
+            let len = 1;
+            while (len < myName.length) {
+                const prefix = myName.slice(0, len);
+                const conflict = others.some(other => other.startsWith(prefix));
+                if (!conflict) return prefix;
+                len++;
+            }
+            return myName;
+        },
+
         async logout() {
             try {
                 await firebase.auth().signOut();
@@ -278,13 +301,25 @@
             const role = profile.rol === 'admin' ? 'admin' : 'vendedor';
             const nombre = profile.nombre || profile.username || 'Usuario';
 
+            let iniciales = profile.iniciales || nombre.charAt(0).toUpperCase();
+            try {
+                const allSnap = await db.collection('USUARIOS').get();
+                if (!allSnap.empty) {
+                    const allUsers = allSnap.docs.map(d => ({ uid: d.id, ...d.data() }));
+                    iniciales = AuthGuard.computeUniquePrefix(user.uid, nombre, allUsers);
+                }
+            } catch (e) {
+                // Si las reglas solo permiten leer su propio doc, usa profile.iniciales
+            }
+
             AuthGuard.profile = profile;
             window.AuthUser = {
                 uid: user.uid,
                 email: user.email,
                 nombre: nombre,
                 username: profile.username || '',
-                role: role
+                role: role,
+                iniciales: iniciales
             };
 
             const page = getCurrentPage();

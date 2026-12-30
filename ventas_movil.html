@@ -902,9 +902,11 @@
                     let invoiceNumber = await this.generateInvoiceNumber();
 
                     // AGREGAR INICIAL DEL USUARIO (SOLICITUD)
-                    if (data.usuario) {
-                        const initial = data.usuario.charAt(0).toUpperCase();
-                        invoiceNumber = `${invoiceNumber}-${initial}`;
+                    const suffix = (window.AuthUser && window.AuthUser.iniciales)
+                        || (data.usuario ? data.usuario.trim().charAt(0).toUpperCase() : '');
+                    if (suffix) {
+                        invoiceNumber = ${invoiceNumber}-;
+                    }-${initial}`;
                     }
 
 
@@ -1025,7 +1027,7 @@
         // --- APP LOGIC ---
         const App = {
             state: {
-                usuario: localStorage.getItem('tw_usuario') || '',
+                usuario: (window.AuthUser && window.AuthUser.nombre) || '',
                 carrito: JSON.parse(localStorage.getItem('tw_carrito') || '[]'),
                 inventarioCache: [],
                 tempEquipo: localStorage.getItem('tw_temp_equipo') || '',

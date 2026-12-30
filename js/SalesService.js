@@ -104,7 +104,8 @@ const SalesService = {
         try {
             const currentCounter = await DataService.getSaleCounter(date);
             const counterPart = (currentCounter + 1).toString().padStart(4, '0');
-            const invoiceNumber = datePart + counterPart;
+            const suffix = (window.AuthUser && window.AuthUser.iniciales) ? `-${window.AuthUser.iniciales}` : '';
+            const invoiceNumber = `${datePart}${counterPart}${suffix}`;
             AppState.currentInvoiceNumber = invoiceNumber;
             return invoiceNumber;
         } catch (error) {

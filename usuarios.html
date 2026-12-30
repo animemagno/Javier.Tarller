@@ -208,6 +208,18 @@
             }
         }
 
+        async function recomputeAllInitials() {
+            if (!window.AuthGuard || !window.AuthGuard.computeUniquePrefix) return;
+            const snap = await db.collection('USUARIOS').get();
+            const allUsers = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+            const batch = db.batch();
+            allUsers.forEach(u => {
+                const ini = window.AuthGuard.computeUniquePrefix(u.uid, u.nombre || u.username || 'U', allUsers);
+                batch.update(db.collection('USUARIOS').doc(u.uid), { iniciales: ini });
+            });
+            await batch.commit();
+        }
+
         async function editUser(uid, currentName, currentRole) {
             const newName = prompt('Nuevo nombre del usuario:', currentName);
             if (newName === null) return;
@@ -221,12 +233,14 @@
                 nombre: trimmed,
                 rol: isAdmin ? 'admin' : 'vendedor'
             });
+            await recomputeAllInitials();
             loadUsers();
         }
 
         async function deleteUser(uid, nombre) {
             if (!confirm(`¿Seguro que deseas BORRAR al usuario "${nombre}"?\n\nSe eliminará de la lista de usuarios autorizados.`)) return;
             await db.collection('USUARIOS').doc(uid).delete();
+            await recomputeAllInitials();
             loadUsers();
         }
 
@@ -268,6 +282,7 @@
                     activo: true,
                     creadoEn: firebase.firestore.FieldValue.serverTimestamp()
                 });
+                await recomputeAllInitials();
 
                 msgEl.style.color = '#34d399';
                 msgEl.textContent = `✅ Usuario "${nombre}" (${username}) creado correctamente.`;
