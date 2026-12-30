@@ -14,8 +14,13 @@
         return file.toLowerCase();
     }
 
-    // Ocultar brevemente hasta verificar sesión
+    // Ocultar brevemente hasta verificar sesión (con respaldo de seguridad)
     document.documentElement.style.visibility = 'hidden';
+    setTimeout(() => {
+        if (document.documentElement.style.visibility === 'hidden') {
+            document.documentElement.style.visibility = 'visible';
+        }
+    }, 4000);
 
     const AuthGuard = {
         user: null,

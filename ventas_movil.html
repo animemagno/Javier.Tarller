@@ -905,10 +905,8 @@
                     const suffix = (window.AuthUser && window.AuthUser.iniciales)
                         || (data.usuario ? data.usuario.trim().charAt(0).toUpperCase() : '');
                     if (suffix) {
-                        invoiceNumber = ${invoiceNumber}-;
-                    }-${initial}`;
+                        invoiceNumber = `${invoiceNumber}-${suffix}`;
                     }
-
 
                     const saleData = {
                         ...data,
