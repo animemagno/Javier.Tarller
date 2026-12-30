@@ -1,4 +1,4 @@
-﻿const HistorialService = {
+const HistorialService = {
     _escape(text) {
         if (text === null || text === undefined) return '';
         return String(text)
@@ -59,6 +59,9 @@
 
         AppState.filteredHistorial = filtered;
         this.renderHistorial();
+        if (typeof UIService !== 'undefined' && UIService.updateHeaderTotalForTab) {
+            UIService.updateHeaderTotalForTab();
+        }
     },
 
     renderHistorial() {
@@ -646,15 +649,7 @@
         return html;
     },
 
-    showGananciasReport() {
-        const movimientos = AppState.filteredHistorial || AppState.historial || [];
-        
-        // Filtrar estrictamente solo las facturas de venta
-        const ventas = movimientos.filter(mov => {
-            if (mov.tipo === 'retiro' || mov.tipo === 'ingreso' || mov.tipo === 'abono') return false;
-            return (mov.tipo === 'venta' || mov.invoiceNumber || (mov.products && mov.products.length > 0));
-        });
-
+    calcularCajaFinal(movimientos = []) {
         let totalContado = 0;
         let totalPendientes = 0;
         let totalSaldoPendiente = 0;
@@ -683,10 +678,35 @@
             }
         });
 
-        // Entradas de efectivo del día = Contado puro/Pagadas + Abonos + Ingresos
         const totalEntradas = totalContado + totalAbonos + totalIngresos;
-        // Caja Final = Total Entradas - Retiros
         const cajaFinal = totalEntradas - totalRetiros;
+        return { totalContado, totalPendientes, totalSaldoPendiente, totalAbonos, totalRetiros, totalIngresos, totalEntradas, cajaFinal };
+    },
+
+    getCajaFinalActual() {
+        const movimientos = AppState.filteredHistorial || AppState.historial || [];
+        return this.calcularCajaFinal(movimientos).cajaFinal;
+    },
+
+    showGananciasReport() {
+        const movimientos = AppState.filteredHistorial || AppState.historial || [];
+        
+        // Filtrar estrictamente solo las facturas de venta
+        const ventas = movimientos.filter(mov => {
+            if (mov.tipo === 'retiro' || mov.tipo === 'ingreso' || mov.tipo === 'abono') return false;
+            return (mov.tipo === 'venta' || mov.invoiceNumber || (mov.products && mov.products.length > 0));
+        });
+
+        const {
+            totalContado,
+            totalPendientes,
+            totalSaldoPendiente,
+            totalAbonos,
+            totalRetiros,
+            totalIngresos,
+            totalEntradas,
+            cajaFinal
+        } = this.calcularCajaFinal(movimientos);
 
         // 1. Filas de la tabla de facturas
         const facturasRowsHTML = ventas.map(venta => {

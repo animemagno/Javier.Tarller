@@ -126,6 +126,7 @@ const UIService = {
                 </div>
             `;
             totalAmount.textContent = 'TOTAL: $0.00';
+            this.updateHeaderTotalForTab();
             return;
         }
 
@@ -492,6 +493,34 @@ const UIService = {
                 content.classList.remove('active');
             }
         });
+
+        this.updateHeaderTotalForTab(tabId);
+    },
+
+    updateHeaderTotalForTab(tabId) {
+        const totalAmount = document.getElementById('total-amount');
+        if (!totalAmount) return;
+
+        if (!tabId) {
+            const activeBtn = document.querySelector('.tab-btn.active');
+            tabId = activeBtn ? activeBtn.getAttribute('data-tab') : 'carrito';
+        }
+
+        if (tabId === 'historial') {
+            const cajaFinal = (typeof HistorialService !== 'undefined' && HistorialService.getCajaFinalActual)
+                ? HistorialService.getCajaFinalActual()
+                : 0;
+            totalAmount.textContent = `CAJA FINAL (EFECTIVO): $${cajaFinal.toFixed(2)}`;
+            totalAmount.style.background = 'rgba(16, 185, 129, 0.16)';
+            totalAmount.style.color = '#34d399';
+            totalAmount.style.borderColor = 'rgba(16, 185, 129, 0.45)';
+        } else {
+            const cartTotal = (AppState.cart || []).reduce((sum, item) => sum + ((Number(item.precio) || 0) * (Number(item.cantidad) || 0)), 0);
+            totalAmount.textContent = `TOTAL: $${cartTotal.toFixed(2)}`;
+            totalAmount.style.background = 'rgba(249, 115, 22, 0.16)';
+            totalAmount.style.color = '#fb923c';
+            totalAmount.style.borderColor = 'rgba(249, 115, 22, 0.45)';
+        }
     },
 
     setupTabs() {
